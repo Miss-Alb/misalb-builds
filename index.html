@@ -1917,6 +1917,111 @@ setInterval(() => {
 <style>#musicCtrlBox, #musicToggleBtn, #musicVolSlider { display: none !important; }</style>
 <script>setInterval(() => { const b = document.getElementById('musicCtrlBox'); if (b) b.remove(); }, 200);</script>
 
+
+<script>
+(function() {
+  const PASTE_API = "https://api.pastes.dev";
+
+  // 1. Сохраняем ключ #p=... при открытии страницы до загрузки базы
+  if (location.hash.startsWith('#p=')) {
+    sessionStorage.setItem('pending_paste_key', location.hash.slice(3));
+    sessionStorage.setItem('is_shared_view', '1');
+  }
+
+  // 2. Блокируем скачивание .txt файлов
+  const origAnchor = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function() {
+    if (this.download && (this.download.endsWith('.txt') || this.href === 'javascript:void(0)')) return;
+    return origAnchor.apply(this, arguments);
+  };
+
+  // 3. Перехватываем клик по кнопке "Ссылка на весь рейд" -> короткая ссылка #p=...
+  document.addEventListener('click', function(e) {
+    const btn = e.target.closest('button');
+    if (!btn || !btn.textContent.includes('Ссылка на')) return;
+
+    e.stopImmediatePropagation();
+    e.preventDefault();
+
+    const saveBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Сохранить файл'));
+    if (!saveBtn) return;
+
+    const oldLabel = btn.textContent;
+    btn.textContent = 'Создаём ссылку...';
+
+    const prevCreate = URL.createObjectURL;
+    URL.createObjectURL = function(blob) {
+      URL.createObjectURL = prevCreate;
+      if (blob instanceof Blob) {
+        blob.text().then(async (jsonText) => {
+          try {
+            const resp = await fetch(PASTE_API + '/post', {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/json' },
+              body: jsonText
+            });
+            const res = await resp.json();
+            if (res && res.key) {
+              const shortUrl = location.origin + location.pathname + '#p=' + res.key;
+              const ta = document.createElement('textarea');
+              ta.value = shortUrl;
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand('copy');
+              document.body.removeChild(ta);
+              if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(shortUrl).catch(() => {});
+              }
+              btn.textContent = '✓ Ссылка скопирована!';
+            } else {
+              btn.textContent = 'Ошибка сервера';
+            }
+          } catch (err) {
+            btn.textContent = 'Ошибка сети';
+          }
+          setTimeout(() => btn.textContent = oldLabel, 2200);
+        });
+      }
+      return 'javascript:void(0)';
+    };
+
+    saveBtn.click();
+  }, true);
+
+  // 4. Восстановление билда по короткой ссылке #p=...
+  window.addEventListener('DOMContentLoaded', () => {
+    const key = sessionStorage.getItem('pending_paste_key');
+    if (!key) return;
+    setTimeout(async () => {
+      try {
+        const resp = await fetch(PASTE_API + '/' + key);
+        if (!resp.ok) return;
+        const jsonText = await resp.text();
+        sessionStorage.removeItem('pending_paste_key');
+
+        const file = new File([jsonText], 'shared-comp.json', { type: 'application/json' });
+        const loadBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Загрузить файл'));
+        if (loadBtn) {
+          const prevClick = HTMLInputElement.prototype.click;
+          HTMLInputElement.prototype.click = function() {
+            HTMLInputElement.prototype.click = prevClick;
+            if (this.type === 'file') {
+              const dt = new DataTransfer();
+              dt.items.add(file);
+              this.files = dt.files;
+              this.dispatchEvent(new Event('change', { bubbles: true }));
+              return;
+            }
+            return prevClick.apply(this, arguments);
+          };
+          loadBtn.click();
+        }
+      } catch (err) {}
+    }, 500);
+  });
+})();
+</script>
+
 </body>
 
 </html>
