@@ -1918,109 +1918,10 @@ setInterval(() => {
 <script>setInterval(() => { const b = document.getElementById('musicCtrlBox'); if (b) b.remove(); }, 200);</script>
 
 
-<script>
-(function() {
-  const PASTE_API = "https://api.pastes.dev";
 
-  // 1. Сохраняем ключ #p=... при открытии страницы до загрузки базы
-  if (location.hash.startsWith('#p=')) {
-    sessionStorage.setItem('pending_paste_key', location.hash.slice(3));
-    sessionStorage.setItem('is_shared_view', '1');
-  }
 
-  // 2. Блокируем скачивание .txt файлов
-  const origAnchor = HTMLAnchorElement.prototype.click;
-  HTMLAnchorElement.prototype.click = function() {
-    if (this.download && (this.download.endsWith('.txt') || this.href === 'javascript:void(0)')) return;
-    return origAnchor.apply(this, arguments);
-  };
 
-  // 3. Перехватываем клик по кнопке "Ссылка на весь рейд" -> короткая ссылка #p=...
-  document.addEventListener('click', function(e) {
-    const btn = e.target.closest('button');
-    if (!btn || !btn.textContent.includes('Ссылка на')) return;
 
-    e.stopImmediatePropagation();
-    e.preventDefault();
-
-    const saveBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Сохранить файл'));
-    if (!saveBtn) return;
-
-    const oldLabel = btn.textContent;
-    btn.textContent = 'Создаём ссылку...';
-
-    const prevCreate = URL.createObjectURL;
-    URL.createObjectURL = function(blob) {
-      URL.createObjectURL = prevCreate;
-      if (blob instanceof Blob) {
-        blob.text().then(async (jsonText) => {
-          try {
-            const resp = await fetch(PASTE_API + '/post', {
-              method: 'POST',
-              headers: { 'Content-Type': 'text/json' },
-              body: jsonText
-            });
-            const res = await resp.json();
-            if (res && res.key) {
-              const shortUrl = location.origin + location.pathname + '#p=' + res.key;
-              const ta = document.createElement('textarea');
-              ta.value = shortUrl;
-              document.body.appendChild(ta);
-              ta.select();
-              document.execCommand('copy');
-              document.body.removeChild(ta);
-              if (navigator.clipboard && window.isSecureContext) {
-                navigator.clipboard.writeText(shortUrl).catch(() => {});
-              }
-              btn.textContent = '✓ Ссылка скопирована!';
-            } else {
-              btn.textContent = 'Ошибка сервера';
-            }
-          } catch (err) {
-            btn.textContent = 'Ошибка сети';
-          }
-          setTimeout(() => btn.textContent = oldLabel, 2200);
-        });
-      }
-      return 'javascript:void(0)';
-    };
-
-    saveBtn.click();
-  }, true);
-
-  // 4. Восстановление билда по короткой ссылке #p=...
-  window.addEventListener('DOMContentLoaded', () => {
-    const key = sessionStorage.getItem('pending_paste_key');
-    if (!key) return;
-    setTimeout(async () => {
-      try {
-        const resp = await fetch(PASTE_API + '/' + key);
-        if (!resp.ok) return;
-        const jsonText = await resp.text();
-        sessionStorage.removeItem('pending_paste_key');
-
-        const file = new File([jsonText], 'shared-comp.json', { type: 'application/json' });
-        const loadBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Загрузить файл'));
-        if (loadBtn) {
-          const prevClick = HTMLInputElement.prototype.click;
-          HTMLInputElement.prototype.click = function() {
-            HTMLInputElement.prototype.click = prevClick;
-            if (this.type === 'file') {
-              const dt = new DataTransfer();
-              dt.items.add(file);
-              this.files = dt.files;
-              this.dispatchEvent(new Event('change', { bubbles: true }));
-              return;
-            }
-            return prevClick.apply(this, arguments);
-          };
-          loadBtn.click();
-        }
-      } catch (err) {}
-    }, 500);
-  });
-})();
-</script>
 
 
 <script>
@@ -2032,41 +1933,56 @@ setInterval(() => {
     sessionStorage.setItem('is_shared_view', '1');
   }
 
-  function makeShortUrl(btn) {
+  async function postJsonShort(txt) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 7000);
+    try {
+      const r = await fetch(API + '/post', {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: txt,
+        signal: ctrl.signal
+      });
+      clearTimeout(t);
+      const j = await r.json();
+      if (j && j.key) return location.origin + location.pathname + '#p=' + j.key;
+    } catch (e) {
+      clearTimeout(t);
+    }
+    return null;
+  }
+
+  function copyStr(str) {
+    const ta = document.createElement('textarea');
+    ta.value = str;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(str).catch(() => {});
+    }
+  }
+
+  function handleShareClick(btn) {
     const saveBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Сохранить файл'));
-    if (!saveBtn) return alert('Не найдена кнопка сохранения');
+    if (!saveBtn) return;
 
     const oldText = btn.textContent;
     btn.textContent = 'Создаём...';
 
+    let handled = false;
     const origCreate = URL.createObjectURL;
     URL.createObjectURL = function(blob) {
       URL.createObjectURL = origCreate;
       if (blob instanceof Blob) {
+        handled = true;
         blob.text().then(async (txt) => {
-          try {
-            const r = await fetch(API + '/post', {
-              method: 'POST',
-              headers: { 'Content-Type': 'text/json' },
-              body: txt
-            });
-            const j = await r.json();
-            if (j && j.key) {
-              const url = location.origin + location.pathname + '#p=' + j.key;
-              const ta = document.createElement('textarea');
-              ta.value = url;
-              document.body.appendChild(ta);
-              ta.select();
-              document.execCommand('copy');
-              document.body.removeChild(ta);
-              if (navigator.clipboard && window.isSecureContext) {
-                navigator.clipboard.writeText(url).catch(() => {});
-              }
-              btn.textContent = '✓ Скопировано!';
-            } else {
-              btn.textContent = 'Ошибка API';
-            }
-          } catch (e) {
+          const shortUrl = await postJsonShort(txt);
+          if (shortUrl) {
+            copyStr(shortUrl);
+            btn.textContent = '✓ Скопировано!';
+          } else {
             btn.textContent = 'Ошибка сети';
           }
           setTimeout(() => btn.textContent = oldText, 2000);
@@ -2076,26 +1992,33 @@ setInterval(() => {
     };
 
     saveBtn.click();
+
+    // Страховка на случай, если saveBtn не вызвал createObjectURL
+    setTimeout(() => {
+      if (!handled) {
+        URL.createObjectURL = origCreate;
+        btn.textContent = oldText;
+      }
+    }, 2000);
   }
 
-  // Физически заменяем старую кнопку "Ссылка на весь рейд" на новую чистую кнопку без старых обработчиков
   setInterval(() => {
     const oldBtn = Array.from(document.querySelectorAll('button')).find(
-      b => b.id !== 'cleanShortShareBtn' && b.textContent.includes('Ссылка на')
+      b => b.id !== 'finalShortShareBtn' && (b.textContent.includes('Ссылка на') || b.textContent.includes('Создаём'))
     );
     if (oldBtn) {
       const fresh = oldBtn.cloneNode(true);
-      fresh.id = 'cleanShortShareBtn';
+      fresh.id = 'finalShortShareBtn';
+      fresh.textContent = 'Ссылка на весь рейд';
       fresh.onclick = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        makeShortUrl(fresh);
+        handleShareClick(fresh);
       };
       oldBtn.replaceWith(fresh);
     }
   }, 300);
 
-  // Восстановление билда при открытии ссылки #p=...
   window.addEventListener('load', () => {
     const key = sessionStorage.getItem('pending_paste_key');
     if (!key) return;
