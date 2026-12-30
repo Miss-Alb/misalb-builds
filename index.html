@@ -1913,6 +1913,10 @@ setInterval(() => {
 })();
 </script>
 
+
+<style>#musicCtrlBox, #musicToggleBtn, #musicVolSlider { display: none !important; }</style>
+<script>setInterval(() => { const b = document.getElementById('musicCtrlBox'); if (b) b.remove(); }, 200);</script>
+
 </body>
 
 </html>
