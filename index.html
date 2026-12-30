@@ -216,7 +216,7 @@ body.view-locked .sidebar-head button,
 body.view-locked .build-tab-tools,
 body.view-locked #catSave { pointer-events: none !important; }
 body.view-locked .slot-clear { display: none !important; }
-body.view-locked input:not(#catQ):not(#musicVolSlider),
+body.view-locked input:not(#catQ),
 body.view-locked textarea,
 body.view-locked select:not(.tsel):not(.psel) { pointer-events: none !important; opacity: 0.9; }
 .lock-banner {
@@ -1747,132 +1747,10 @@ body.hide-top header, body.hide-top .build-tabs { display: none !important; }
 })();
 </script>
 
-<audio id="bgMusicPlayer" src="./music.mp3" loop preload="auto"></audio>
-<style>
-.music-ctrl-box {
-  display: inline-flex; align-items: center; gap: 5px;
-  background: #1b2028; border: 1px solid #3a2d52; border-radius: 4px;
-  padding: 4px 8px; margin-left: 6px;
-}
-.music-ctrl-box, .music-ctrl-btn { pointer-events: auto !important;
-
-  background: transparent !important; border: 0 !important;
-  padding: 0 2px !important; font-size: 13px !important; line-height: 1;
-}
-.music-vol-slider {
-  width: 54px; height: 4px; accent-color: #6b10b2; cursor: pointer;
-  pointer-events: auto !important;
-}
-</style>
-<script>
-(function() {
-  const audio = document.getElementById('bgMusicPlayer');
-  if (!audio) return;
-
-  const savedVol = localStorage.getItem('albion_bgm_vol');
-  const savedMute = localStorage.getItem('albion_bgm_muted') === '1';
-  audio.volume = savedVol !== null ? parseFloat(savedVol) : 0.2;
-  audio.muted = savedMute;
-
-  function mountMusicUI() {
-    const actions = document.querySelector('header .top-actions') || document.querySelector('header');
-    if (!actions || document.getElementById('musicCtrlBox')) return;
-
-    const box = document.createElement('div');
-    box.id = 'musicCtrlBox';
-    box.className = 'music-ctrl-box';
-    box.innerHTML = `
-      <button id="musicToggleBtn" class="music-ctrl-btn" title="Включить / выключить фоновую музыку">${audio.muted ? '🔇' : '🔊'}</button>
-      <input id="musicVolSlider" class="music-vol-slider" type="range" min="0" max="1" step="0.05" value="${audio.volume}" title="Громкость музыки">
-    `;
-    actions.insertBefore(box, actions.firstChild);
-
-    const btn = document.getElementById('musicToggleBtn');
-    const slider = document.getElementById('musicVolSlider');
-
-    btn.onclick = (e) => {
-      e.stopPropagation();
-      if (audio.paused && !audio.muted) {
-        audio.play().catch(() => {});
-        btn.textContent = '🔊';
-        return;
-      }
-      audio.muted = !audio.muted;
-      localStorage.setItem('albion_bgm_muted', audio.muted ? '1' : '0');
-      if (!audio.muted && audio.paused) audio.play().catch(() => {});
-      btn.textContent = audio.muted ? '🔇' : '🔊';
-    };
-
-    slider.oninput = (e) => {
-      e.stopPropagation();
-      audio.volume = parseFloat(slider.value);
-      localStorage.setItem('albion_bgm_vol', String(audio.volume));
-      if (audio.volume > 0 && audio.muted) {
-        audio.muted = false;
-        localStorage.setItem('albion_bgm_muted', '0');
-        btn.textContent = '🔊';
-      }
-      if (audio.paused && !audio.muted) audio.play().catch(() => {});
-    };
-  }
-
-  function tryAutoPlay() {
-    if (audio.muted) return;
-    audio.play().then(() => {
-      const btn = document.getElementById('musicToggleBtn');
-      if (btn) btn.textContent = '🔊';
-    }).catch(() => {
-      // Если браузер заблокировал автозапуск, запустим при первом клике пользователя
-      const unlock = () => {
-        if (!audio.muted && audio.paused) {
-          audio.play().then(() => {
-            const btn = document.getElementById('musicToggleBtn');
-            if (btn) btn.textContent = '🔊';
-            ['pointerdown', 'keydown'].forEach(ev => window.removeEventListener(ev, unlock, true));
-          }).catch(() => {});
-        }
-      };
-      ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, unlock, true));
-    });
-  }
-
-  window.addEventListener('DOMContentLoaded', () => {
-    mountMusicUI();
-    tryAutoPlay();
-  });
-})();
-</script>
 
 
-<script>
-setInterval(() => {
-  const audio = document.getElementById('bgMusicPlayer');
-  if (!audio || document.getElementById('musicCtrlBox')) return;
-  const header = document.querySelector('header');
-  if (!header) return;
-  const box = document.createElement('div');
-  box.id = 'musicCtrlBox';
-  box.style.cssText = 'display:inline-flex;align-items:center;gap:5px;background:#1b2028;border:1px solid #6b10b2;border-radius:4px;padding:4px 8px;margin-right:8px;z-index:999;pointer-events:auto!important;';
-  box.innerHTML = '<button id="musicToggleBtn" style="background:transparent;border:0;padding:0;font-size:14px;cursor:pointer;pointer-events:auto!important;">🔊</button><input id="musicVolSlider" type="range" min="0" max="1" step="0.05" value="0.2" style="width:55px;height:4px;accent-color:#6b10b2;cursor:pointer;pointer-events:auto!important;">';
-  const actions = header.querySelector('.top-actions');
-  if (actions) actions.insertBefore(box, actions.firstChild);
-  else header.appendChild(box);
 
-  const btn = document.getElementById('musicToggleBtn');
-  const sl = document.getElementById('musicVolSlider');
-  btn.onclick = () => {
-    audio.muted = !audio.muted;
-    if (!audio.muted && audio.paused) audio.play().catch(()=>{});
-    btn.textContent = audio.muted ? '🔇' : '🔊';
-  };
-  sl.oninput = () => {
-    audio.volume = parseFloat(sl.value);
-    audio.muted = false;
-    if (audio.paused) audio.play().catch(()=>{});
-    btn.textContent = '🔊';
-  };
-}, 500);
-</script>
+
 
 
 <script>
@@ -2031,21 +1909,7 @@ setInterval(() => {
     document.querySelectorAll('.build-tabs .build-tab').forEach(t => t.style.display = '');
   }, true);
 
-  // Надёжная работа ползунка громкости (даже если их создалось два)
-  document.addEventListener('input', function(e) {
-    if (e.target && e.target.id === 'musicVolSlider') {
-      const audio = document.getElementById('bgMusicPlayer');
-      if (!audio) return;
-      const v = parseFloat(e.target.value);
-      audio.volume = v;
-      audio.muted = (v === 0);
-      localStorage.setItem('albion_bgm_vol', String(v));
-      localStorage.setItem('albion_bgm_muted', audio.muted ? '1' : '0');
-      if (!audio.muted && audio.paused) audio.play().catch(() => {});
-      const tBtn = document.getElementById('musicToggleBtn');
-      if (tBtn) tBtn.textContent = audio.muted ? '🔇' : '🔊';
-    }
-  }, true);
+  
 })();
 </script>
 
