@@ -2022,6 +2022,113 @@ setInterval(() => {
 })();
 </script>
 
+
+<script>
+(function() {
+  const API = "https://api.pastes.dev";
+
+  if (location.hash.startsWith('#p=')) {
+    sessionStorage.setItem('pending_paste_key', location.hash.slice(3));
+    sessionStorage.setItem('is_shared_view', '1');
+  }
+
+  function makeShortUrl(btn) {
+    const saveBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Сохранить файл'));
+    if (!saveBtn) return alert('Не найдена кнопка сохранения');
+
+    const oldText = btn.textContent;
+    btn.textContent = 'Создаём...';
+
+    const origCreate = URL.createObjectURL;
+    URL.createObjectURL = function(blob) {
+      URL.createObjectURL = origCreate;
+      if (blob instanceof Blob) {
+        blob.text().then(async (txt) => {
+          try {
+            const r = await fetch(API + '/post', {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/json' },
+              body: txt
+            });
+            const j = await r.json();
+            if (j && j.key) {
+              const url = location.origin + location.pathname + '#p=' + j.key;
+              const ta = document.createElement('textarea');
+              ta.value = url;
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand('copy');
+              document.body.removeChild(ta);
+              if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(url).catch(() => {});
+              }
+              btn.textContent = '✓ Скопировано!';
+            } else {
+              btn.textContent = 'Ошибка API';
+            }
+          } catch (e) {
+            btn.textContent = 'Ошибка сети';
+          }
+          setTimeout(() => btn.textContent = oldText, 2000);
+        });
+      }
+      return 'javascript:void(0)';
+    };
+
+    saveBtn.click();
+  }
+
+  // Физически заменяем старую кнопку "Ссылка на весь рейд" на новую чистую кнопку без старых обработчиков
+  setInterval(() => {
+    const oldBtn = Array.from(document.querySelectorAll('button')).find(
+      b => b.id !== 'cleanShortShareBtn' && b.textContent.includes('Ссылка на')
+    );
+    if (oldBtn) {
+      const fresh = oldBtn.cloneNode(true);
+      fresh.id = 'cleanShortShareBtn';
+      fresh.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        makeShortUrl(fresh);
+      };
+      oldBtn.replaceWith(fresh);
+    }
+  }, 300);
+
+  // Восстановление билда при открытии ссылки #p=...
+  window.addEventListener('load', () => {
+    const key = sessionStorage.getItem('pending_paste_key');
+    if (!key) return;
+    setTimeout(async () => {
+      try {
+        const r = await fetch(API + '/' + key);
+        if (!r.ok) return;
+        const txt = await r.text();
+        sessionStorage.removeItem('pending_paste_key');
+
+        const file = new File([txt], 'shared-comp.json', { type: 'application/json' });
+        const loadBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Загрузить файл'));
+        if (loadBtn) {
+          const origClick = HTMLInputElement.prototype.click;
+          HTMLInputElement.prototype.click = function() {
+            HTMLInputElement.prototype.click = origClick;
+            if (this.type === 'file') {
+              const dt = new DataTransfer();
+              dt.items.add(file);
+              this.files = dt.files;
+              this.dispatchEvent(new Event('change', { bubbles: true }));
+              return;
+            }
+            return origClick.apply(this, arguments);
+          };
+          loadBtn.click();
+        }
+      } catch (e) {}
+    }, 600);
+  });
+})();
+</script>
+
 </body>
 
 </html>
