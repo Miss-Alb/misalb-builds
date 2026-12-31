@@ -315,6 +315,42 @@ body.hide-top .build-tabs { display: none !important; }
 
 @media(max-width:1050px){.xmas-l,.xmas-r{transform:scale(.75);transform-origin:bottom}}
 </style>
+
+<style>
+/* Включаем нормальную прокрутку для левой панели и списка ролей */
+.sidebar {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  max-height: calc(100vh - 54px) !important;
+  scrollbar-width: thin;
+  scrollbar-color: #6b10b2 #0f0c15;
+}
+body.hide-top .sidebar {
+  max-height: 100vh !important;
+}
+.roles-list {
+  overflow-y: visible !important;
+  max-height: none !important;
+  padding-bottom: 24px !important;
+}
+
+/* Красивый фиолетовый ползунок для Chrome, Edge, Яндекс.Браузера */
+.sidebar::-webkit-scrollbar {
+  width: 7px;
+}
+.sidebar::-webkit-scrollbar-track {
+  background: #0f0c15;
+  border-left: 1px solid #261f33;
+}
+.sidebar::-webkit-scrollbar-thumb {
+  background: #4a236b;
+  border-radius: 4px;
+}
+.sidebar::-webkit-scrollbar-thumb:hover {
+  background: #6b10b2;
+}
+</style>
+
 </head>
 <body>
 
