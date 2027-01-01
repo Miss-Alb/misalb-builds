@@ -351,6 +351,60 @@ body.hide-top .sidebar {
 }
 </style>
 
+
+<style>
+/* 1. Закругление куклы, ячеек экипировки и свапов */
+.doll-grid {
+  border-radius: 16px !important;
+}
+.slot-box {
+  border-radius: 10px !important;
+  position: relative !important;
+}
+.swap-box {
+  border-radius: 8px !important;
+}
+
+/* 2. Плюсики "+" вместо слов СУМКА, ШЛЕМ, ПЛАЩ, БРОНЯ и т.д. в пустых слотах */
+.slot-box:not(:has(img)) {
+  font-size: 0 !important;
+  color: transparent !important;
+}
+.slot-box:not(:has(img)) * {
+  display: none !important;
+}
+.slot-box:not(:has(img))::before {
+  content: "+";
+  font-size: 20px;
+  font-weight: 400;
+  color: #5b4b75;
+  line-height: 1;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+.slot-box:not(:has(img)):hover::before {
+  color: #c98aff;
+  transform: scale(1.15);
+}
+
+/* 3. Убираем подписи Q, W, E, ШЛЕМ (D), БРОНЯ (R), ОБУВЬ (F), ПАССИВКА под иконками скиллов */
+.right-panel .skill-slot-label,
+.right-panel .skill-key,
+.right-panel .skill-caption,
+.right-panel .skill-choice-label,
+.right-panel [class*="skill"] span:not(.badge),
+.right-panel [class*="skill"] small {
+  display: none !important;
+}
+
+/* 4. Плашка названия роли и выбора пати строго по ширине куклы 3x3 */
+.role-header-bar,
+.center-stage > div:first-child:has(input) {
+  width: 100% !important;
+  max-width: 340px !important;
+  box-sizing: border-box !important;
+}
+</style>
+
 </head>
 <body>
 
