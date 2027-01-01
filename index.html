@@ -2364,70 +2364,187 @@ body.view-locked #viewLockBanner { display: inline-flex !important; animation: n
 
 
 
+
+
+
 <style>
-.hdr-discord-btn {
-  background: rgba(107, 16, 178, 0.22) !important;
-  border: 1px solid rgba(192, 132, 252, 0.35) !important;
-  color: #e7eaf0 !important;
-  border-radius: 6px !important;
-  padding: 5px 10px !important;
+header { gap: 6px !important; }
+header button, .hdr-tool-btn {
+  padding: 5px 8px !important;
   font-size: 11px !important;
+  border-radius: 6px !important;
+  white-space: nowrap !important;
+}
+.hdr-tool-btn {
+  background: rgba(107, 16, 178, 0.25) !important;
+  border: 1px solid rgba(192, 132, 252, 0.38) !important;
+  color: #e7eaf0 !important;
   font-weight: 700 !important;
   cursor: pointer !important;
   display: inline-flex !important;
   align-items: center !important;
   transition: background 0.2s, border-color 0.2s !important;
 }
-.hdr-discord-btn:hover {
-  background: #6b10b2 !important;
-  border-color: #c98aff !important;
+.hdr-tool-btn:hover { background: #6b10b2 !important; border-color: #c98aff !important; }
+
+#catModalBackdrop {
+  position: fixed; inset: 0; background: rgba(6, 4, 12, 0.8);
+  display: none; align-items: center; justify-content: center; z-index: 9999;
 }
+#catModalCard {
+  width: 500px; max-width: 92vw; max-height: 80vh; border-radius: 14px;
+  padding: 18px; display: flex; flex-direction: column; gap: 12px; color: #e7eaf0;
+  background: rgba(18, 14, 28, 0.94); border: 1px solid rgba(192, 132, 252, 0.35);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+}
+.cat-list-scroll { overflow-y: auto; max-height: 50vh; display: flex; flex-direction: column; gap: 8px; }
+.cat-entry {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(192, 132, 252, 0.2);
+  border-radius: 8px; padding: 8px 12px;
+}
+.cat-entry:hover { border-color: #c084fc; background: rgba(107, 16, 178, 0.16); }
 </style>
+
+<div id="catModalBackdrop">
+  <div id="catModalCard">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-size:15px;font-weight:800;color:#e3b8ff;">📚 Личный каталог билдов</span>
+      <button id="catCloseBtn" type="button" style="background:transparent;border:0;color:#aaa;font-size:18px;cursor:pointer;">✕</button>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <input id="catSearchInput" type="text" placeholder="Поиск по названию..." style="flex:1;background:#0d0a14;border:1px solid #3a2856;color:#fff;padding:7px 10px;border-radius:7px;font-size:12px;">
+      <button id="catExportJson" type="button" class="hdr-tool-btn">Экспорт</button>
+      <button id="catImportJson" type="button" class="hdr-tool-btn">Импорт</button>
+      <input id="catFileInput" type="file" accept=".json" style="display:none;">
+    </div>
+    <div id="catItemsList" class="cat-list-scroll"></div>
+  </div>
+</div>
+
 <script>
 (function() {
-  function detectRoleEmoji(rawName) {
-    const txt = rawName.toLowerCase();
-    if (/^[🔴🟣🟢🔵🟡🟠⚪⚫]/.test(rawName.trim())) return '';
-    if (/коллер|caller|рл|rl/.test(txt)) return '🟡 ';
-    if (/танк|tank|длань|булава|молот|хранитель/.test(txt)) return '🔵 ';
-    if (/хил|heal|друид|прист|свящ|озарен|падш/.test(txt)) return '🟢 ';
-    if (/сап|sup|локус|аркан|энигм|бард|корн|проклят/.test(txt)) return '🟣 ';
-    return '🔴 ';
+  const CAT_KEY = 'misalb_builds_catalog_v1';
+  const getCatalog = () => { try { return JSON.parse(localStorage.getItem(CAT_KEY) || '[]'); } catch (e) { return []; } };
+  const saveCatalog = (arr) => localStorage.setItem(CAT_KEY, JSON.stringify(arr));
+
+  function readState(cb) {
+    const sb = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Сохранить файл'));
+    if (!sb) return;
+    const prev = URL.createObjectURL;
+    URL.createObjectURL = function(blob) {
+      URL.createObjectURL = prev;
+      if (blob instanceof Blob) blob.text().then(t => { try { cb(JSON.parse(t)); } catch (e) {} });
+      return 'javascript:void(0)';
+    };
+    sb.click();
   }
 
-  function initDiscordBtn() {
-    if (document.getElementById('discordRosterBtn')) return;
+  function applyState(dataObj) {
+    const lb = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Загрузить файл'));
+    if (!lb) return;
+    const file = new File([JSON.stringify(dataObj)], 'cat_load.json', { type: 'application/json' });
+    const prevClick = HTMLInputElement.prototype.click;
+    HTMLInputElement.prototype.click = function() {
+      HTMLInputElement.prototype.click = prevClick;
+      if (this.type === 'file') {
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        this.files = dt.files;
+        this.dispatchEvent(new Event('change', { bubbles: true }));
+        return;
+      }
+      return prevClick.apply(this, arguments);
+    };
+    lb.click();
+  }
+
+  function renderCatalog(filter = '') {
+    const box = document.getElementById('catItemsList');
+    if (!box) return;
+    const list = getCatalog().filter(x => x.name.toLowerCase().includes(filter.toLowerCase()));
+    if (!list.length) {
+      box.innerHTML = '<div style="color:#887a9e;font-size:12px;text-align:center;padding:20px;">Каталог пуст. Нажми «+ В каталог», чтобы сохранить текущий билд.</div>';
+      return;
+    }
+    box.innerHTML = '';
+    list.forEach((item, idx) => {
+      const row = document.createElement('div');
+      row.className = 'cat-entry';
+      row.innerHTML = `<div><div style="font-weight:700;font-size:13px;">${item.name}</div><div style="font-size:11px;color:#9a89b5;">${item.date || ''}</div></div><div style="display:flex;gap:6px;"><button type="button" class="hdr-tool-btn cat-use">Загрузить</button><button type="button" class="hdr-tool-btn cat-del" style="border-color:#7f1d1d!important;color:#fca5a5!important;">✕</button></div>`;
+      row.querySelector('.cat-use').onclick = () => {
+        applyState(item.payload);
+        document.getElementById('catModalBackdrop').style.display = 'none';
+      };
+      row.querySelector('.cat-del').onclick = () => {
+        const all = getCatalog();
+        all.splice(idx, 1);
+        saveCatalog(all);
+        renderCatalog(document.getElementById('catSearchInput').value);
+      };
+      box.appendChild(row);
+    });
+  }
+
+  function initCatalog() {
     const saveBtn = Array.from(document.querySelectorAll('header button')).find(b => b.textContent.includes('Сохранить файл'));
-    if (!saveBtn || !saveBtn.parentElement) return;
+    if (!saveBtn || !saveBtn.parentElement || document.getElementById('catOpenBtn')) return;
+    const bar = saveBtn.parentElement;
 
-    const rosterBtn = document.createElement('button');
-    rosterBtn.id = 'discordRosterBtn';
-    rosterBtn.type = 'button';
-    rosterBtn.className = 'hdr-discord-btn';
-    rosterBtn.textContent = 'Discord';
-    rosterBtn.onclick = () => {
-      const tabTitle = document.querySelector('.build-tab.active')?.textContent?.trim() || 'Сбор рейда';
-      const roles = Array.from(document.querySelectorAll('.roles-list .role-item .role-name'))
-        .map(el => el.textContent.trim())
-        .filter(Boolean);
+    const catBtn = document.createElement('button');
+    catBtn.id = 'catOpenBtn';
+    catBtn.type = 'button';
+    catBtn.className = 'hdr-tool-btn';
+    catBtn.textContent = '📚 Каталог';
+    catBtn.onclick = () => { renderCatalog(); document.getElementById('catModalBackdrop').style.display = 'flex'; };
 
-      const lines = [`**${tabTitle}**`, ''];
-      roles.forEach(r => lines.push(`${detectRoleEmoji(r)}${r} — `));
-
-      navigator.clipboard.writeText(lines.join('\n')).then(() => {
-        rosterBtn.textContent = 'Скопировано';
-        setTimeout(() => { rosterBtn.textContent = 'Discord'; }, 1600);
+    const addBtn = document.createElement('button');
+    addBtn.id = 'catAddBtn';
+    addBtn.type = 'button';
+    addBtn.className = 'hdr-tool-btn';
+    addBtn.textContent = '+ В каталог';
+    addBtn.onclick = () => {
+      const def = document.querySelector('.build-tab.active')?.textContent?.trim() || 'Новый сетап';
+      const name = prompt('Название билда для каталога:', def);
+      if (!name) return;
+      readState((json) => {
+        const all = getCatalog();
+        all.unshift({ name: name.trim(), date: new Date().toLocaleDateString('ru-RU'), payload: json });
+        saveCatalog(all);
+        addBtn.textContent = '✅ Сохранено';
+        setTimeout(() => { addBtn.textContent = '+ В каталог'; }, 1500);
       });
     };
 
-    saveBtn.parentElement.insertBefore(rosterBtn, saveBtn);
+    bar.insertBefore(catBtn, saveBtn);
+    bar.insertBefore(addBtn, saveBtn);
+
+    const bd = document.getElementById('catModalBackdrop');
+    document.getElementById('catCloseBtn').onclick = () => bd.style.display = 'none';
+    bd.onclick = (e) => { if (e.target === bd) bd.style.display = 'none'; };
+    document.getElementById('catSearchInput').oninput = (e) => renderCatalog(e.target.value);
+    document.getElementById('catExportJson').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(getCatalog(), null, 2)], { type: 'application/json' }));
+      a.download = 'misalb_catalog.json';
+      a.click();
+    };
+    const fi = document.getElementById('catFileInput');
+    document.getElementById('catImportJson').onclick = () => fi.click();
+    fi.onchange = (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      f.text().then(t => {
+        try {
+          const p = JSON.parse(t);
+          if (Array.isArray(p)) { saveCatalog([...p, ...getCatalog()]); renderCatalog(); }
+        } catch (err) {}
+      });
+    };
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initDiscordBtn);
-  } else {
-    initDiscordBtn();
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initCatalog);
+  else initCatalog();
 })();
 </script>
 
