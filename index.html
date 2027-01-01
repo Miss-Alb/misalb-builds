@@ -1,24 +1,3 @@
-
-<style>
-.build-tab.active {
-  border-bottom: 2px solid #c98aff !important;
-  box-shadow: 0 4px 14px rgba(168, 85, 247, 0.35) !important;
-}
-.snap-build-btn {
-  background: rgba(107, 16, 178, 0.25) !important;
-  border: 1px solid rgba(192, 132, 252, 0.38) !important;
-  color: #e3b8ff !important;
-  border-radius: 6px !important;
-  padding: 4px 8px !important;
-  font-size: 11px !important;
-  font-weight: 700 !important;
-  cursor: pointer !important;
-  margin-left: 6px !important;
-  white-space: nowrap !important;
-  transition: background 0.2s !important;
-}
-.snap-build-btn:hover { background: #6b10b2 !important; color: #fff !important; }
-</style>
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -588,22 +567,1945 @@ body.hide-top .sidebar {
 </style>
 
 
+<style>
+.build-tab.active {
+  border-bottom: 2px solid #c98aff !important;
+  box-shadow: 0 4px 14px rgba(168, 85, 247, 0.35) !important;
+}
+.snap-build-btn {
+  background: rgba(107, 16, 178, 0.25) !important;
+  border: 1px solid rgba(192, 132, 252, 0.38) !important;
+  color: #e3b8ff !important;
+  border-radius: 6px !important;
+  padding: 4px 8px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  margin-left: 6px !important;
+  white-space: nowrap !important;
+  transition: background 0.2s !important;
+}
+.snap-build-btn:hover { background: #6b10b2 !important; color: #fff !important; }
+</style>
+
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="brand-badge">AO COMP</span>
+    <span class="top-caption">PARTY BUILD PLANNER</span>
+  </div>
+  <div class="top-actions">
+    <button id="dbLoadButton" class="primary" onclick="document.getElementById('databaseFile').click()">Загрузить базу (albion-db.json)</button>
+    <input type="file" id="databaseFile" accept=".json,application/json" style="display:none" onchange="importAlbionDatabase(event)">
+    <span id="dbStatus" style="font-size:10px;color:#8b96a8;align-self:center;max-width:180px"></span>
+    <button onclick="exportJson()">Сохранить файл</button>
+    <button onclick="document.getElementById('importFile').click()">Загрузить файл</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJson(event)">
+    <button class="primary" onclick="copyShareLink()">Ссылка на весь рейд</button>
+  </div>
+</header>
+
+<nav class="build-tabs" id="buildTabs"></nav>
+<div class="workspace">
+  <aside class="sidebar">
+    <div class="sidebar-setup">
+      <span class="setup-label">Название сетапа</span>
+      <input id="compTitle" class="comp-title-input" value="ZvZ / Smallscale Сет" oninput="updateTitle(this.value)">
+      <button class="primary" onclick="addRole()">+ Добавить роль</button>
+    </div>
+    <div class="sidebar-head">
+      <span>Роли · <span id="roleCount">0</span></span>
+    </div>
+    <div class="roles-list" id="rolesList"></div>
+  </aside>
+
+  <main class="center-stage">
+    <div class="role-header-bar">
+      <input id="roleNameInput" placeholder="Название роли (например: Мейн Танк)" oninput="updateRoleMeta('name', this.value)">
+      <select id="rolePartySelect" onchange="updateRoleMeta('party', this.value)"></select>
+    </div>
+
+    <div class="quick-panel">
+      <span class="quick-label">Тир</span>
+      <select id="globalTier">
+        <option value="4">T4</option><option value="5">T5</option><option value="6">T6</option><option value="7">T7</option><option value="8" selected>T8</option>
+      </select>
+      <span class="quick-label">Зач.</span>
+      <select id="globalEnchant">
+        <option value="0">.0</option><option value="1">.1</option><option value="2">.2</option><option value="3" selected>.3</option><option value="4">.4</option>
+      </select>
+      <span class="quick-spacer"></span>
+      <button onclick="applyGlobalTier(false)">К роли</button>
+      <button onclick="applyGlobalTier(true)">Ко всем</button>
+    </div>
+    <div class="doll-grid" id="dollGrid"></div>
+  </main>
+
+  <aside class="right-panel">
+    <div class="section-card">
+      <div class="section-title"><span>Скиллы и пассивки</span></div>
+      <div class="spells-grid" id="spellsGrid"></div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title">
+        <span>СВАПЫ</span>
+        
+      </div>
+      <div class="swaps-grid" id="swapsGrid"></div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-title"><span>ГАЙД</span></div>
+      <textarea id="roleNotes" class="notes-box" placeholder="" oninput="updateRoleMeta('notes', this.value)"></textarea>
+    </div>
+  </aside>
+</div>
+
+<div class="modal-backdrop" id="pickerModal" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <strong id="modalTitle">Выбор предмета</strong>
+      <button class="icon-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-controls">
+      <div class="pill-row" id="tierPills"></div>
+      <div class="pill-row" id="enchantPills"></div>
+      <div class="pill-row" id="qualityPills"></div>
+      <input id="itemSearch" class="search-input" placeholder="Поиск по всему каталогу Albion: название или ID..." oninput="renderItemCatalog()">
+    </div>
+    <div class="items-grid" id="itemsGrid"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="skillModal" onclick="if(event.target===this) closeSkillPicker()">
+  <div class="modal skill-picker">
+    <div class="modal-head"><strong id="skillModalTitle">Выбор способности</strong><button class="icon-btn" onclick="closeSkillPicker()">✕</button></div>
+    <div class="modal-controls"><input id="skillSearch" class="search-input" placeholder="Поиск способности или пассивки..." oninput="renderSkillCatalog()"></div>
+    <div class="skill-grid" id="skillCatalog"></div>
+  </div>
+</div>
+<div class="toast" id="toast">Скопировано!</div>
+
+<script>
+const SLOTS = [
+  { key: 'bag', label: 'Сумка', cat: 'bag' },
+  { key: 'head', label: 'Шлем', cat: 'head' },
+  { key: 'cape', label: 'Плащ', cat: 'cape' },
+  { key: 'mainhand', label: 'Оружие', cat: 'weapon' },
+  { key: 'armor', label: 'Броня', cat: 'armor' },
+  { key: 'offhand', label: 'Лев. рука', cat: 'offhand' },
+  { key: 'potion', label: 'Зелье', cat: 'consumables' },
+  { key: 'shoes', label: 'Обувь', cat: 'shoes' },
+  { key: 'food', label: 'Еда', cat: 'consumables' },
+  { key: 'mount', label: 'Маунт', cat: 'mount', center: true }
+];
+
+const SPELL_KEYS = ['Q', 'W', 'E', 'Пассивка', 'Шлем (D)', 'Шлем пассивка', 'Броня (R)', 'Броня пассивка', 'Обувь (F)', 'Обувь пассивка', 'Доп.'];
+let skillPickerKey = null;
+
+const DATA_CACHE_VERSION = 'albion-db-v1';
+let API_CATALOG = [];
+let API_READY = false;
+let API_LOAD_PROMISE = null;
+let API_LOAD_ERROR = '';
+let API_SPELL_CACHE = new Map();
+let GAME_ITEMS_BY_ID = new Map();
+let GAME_SPELLS_BY_ID = new Map();
+let GAME_SPELL_LIST = [];
+let CURRENT_SKILL_CHOICES = null;
+let CURRENT_DB = null;
+
+function openGameDataDB() {
+  return new Promise((resolve, reject) => {
+    if (!('indexedDB' in window)) return reject(new Error('IndexedDB недоступен'));
+    const req = indexedDB.open('albion-comp-game-data', 2);
+    req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('dumps')) req.result.createObjectStore('dumps'); };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('Не удалось открыть IndexedDB'));
+  });
+}
+async function readGameDumpCache() {
+  try {
+    const db = await openGameDataDB();
+    return await new Promise(resolve => {
+      const tx = db.transaction('dumps', 'readonly');
+      const req = tx.objectStore('dumps').get(DATA_CACHE_VERSION);
+      req.onsuccess = () => { db.close(); resolve(req.result || null); };
+      req.onerror = () => { db.close(); resolve(null); };
+    });
+  } catch (_) { return null; }
+}
+async function writeGameDumpCache(data) {
+  const db = await openGameDataDB();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction('dumps', 'readwrite');
+    tx.objectStore('dumps').put(data, DATA_CACHE_VERSION);
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = tx.onabort = () => { db.close(); reject(tx.error || new Error('Не удалось сохранить базу в IndexedDB')); };
+  });
+}
+function localizedDbName(names, fallback='') {
+  if (typeof names === 'string') return names;
+  if (!names || typeof names !== 'object') return fallback;
+  return names.ru || names.en || fallback;
+}
+function buildGameData(db) {
+  if (!db || typeof db !== 'object' || !db.spells || typeof db.spells !== 'object') throw new Error('Неверный формат базы: отсутствует словарь spells.');
+  const categories = ['weapons','head','armor','shoes','offhand','cape','bag','mounts','consumables'];
+  const catMap = { weapons:'weapon', head:'head', armor:'armor', shoes:'shoes', offhand:'offhand', cape:'cape', bag:'bag', mounts:'mount', consumables:'consumables' };
+  const records = [];
+  categories.forEach(sourceCat => {
+    if (!Array.isArray(db[sourceCat])) throw new Error('Неверный формат базы: категория ' + sourceCat + ' должна быть массивом.');
+    db[sourceCat].forEach(raw => {
+      if (!raw || typeof raw.id !== 'string') return;
+      const tierMatch = raw.id.match(/^T(\d+)_/);
+      const tierValue = raw.tier != null ? Number(String(raw.tier).replace(/^T/i, '')) : (tierMatch ? Number(tierMatch[1]) : null);
+      const localized = raw.name || {};
+      records.push({ id:raw.id, apiId:raw.id, identifier:raw.id,
+        name:localizedDbName(localized, raw.id), localizedName:localized,
+        cat:catMap[sourceCat], sourceCat, tier:Number.isFinite(tierValue) ? tierValue : null,
+        enchant:0, quality:1, twoHand:/(^|_)2H_/.test(raw.id), spells:Array.isArray(raw.spells) ? raw.spells : [] });
+    });
+  });
+  API_CATALOG = records;
+  GAME_ITEMS_BY_ID = new Map(records.map(item => [item.id, item]));
+  GAME_SPELLS_BY_ID = new Map(Object.entries(db.spells));
+  GAME_SPELL_LIST = Object.values(db.spells);
+  CURRENT_DB = db;
+  API_SPELL_CACHE.clear();
+  API_READY = API_CATALOG.length > 0;
+  if (!API_READY) throw new Error('В базе не найдены предметы.');
+  migrateSavedGear();
+}
+function spellDisplayName(spell) { return localizedDbName(spell && spell.name, spell && spell.id || 'Способность'); }
+function spellIconCandidates(spell) {
+  if (!spell || !spell.icon) return [];
+  return ['https://render.albiononline.com/v1/spell/' + encodeURIComponent(spell.icon) + '.png?size=100'];
+}
+function skillIconUrl(skill) { return skill && skill.icon ? 'https://render.albiononline.com/v1/spell/' + encodeURIComponent(skill.icon) + '.png?size=100' : ''; }
+function skillFallbackIconUrls(skill) {
+  const spellId = String(skill && (skill.id || skill.spellId || skill.identifier) || '');
+  if (!spellId) return [];
+  const baseId = spellId.replace(/^PASSIVE_/, '');
+  const normalizedId = spellId.replace(/_(ARMOR|PLATE|LEATHER|CLOTH)$/, '');
+  return [
+    'https://render.albiononline.com/v1/spell/PASSIVE_ARMOR_' + encodeURIComponent(baseId) + '.png',
+    'https://render.albiononline.com/v1/spell/PASSIVE_WEAPON_' + encodeURIComponent(baseId) + '.png',
+    'https://render.albiononline.com/v1/spell/' + encodeURIComponent(normalizedId) + '.png'
+  ];
+}
+function skillFallbackIconUrl(skill) { return skillFallbackIconUrls(skill)[0] || ''; }
+function setSkillImageWithFallback(img, skill, fallbackNode) {
+  const urls = [skillIconUrl(skill), ...skillFallbackIconUrls(skill)].filter(Boolean);
+  if (!urls.length) { img.remove(); if (fallbackNode) fallbackNode.textContent = '✧'; return; }
+  let attempt = 0;
+  img.onerror = () => {
+    attempt += 1;
+    if (attempt < urls.length) { img.src = urls[attempt]; return; }
+    img.onerror = null;
+    img.remove();
+    if (fallbackNode) fallbackNode.textContent = '✧';
+  };
+  img.src = urls[0];
+}
+function itemIconUrl(item) {
+  const identifier = item && (item.identifier || item.id);
+  if (!identifier) return '';
+  const category = item.cat || item.sourceCat || '';
+  const enchant = category === 'mount' ? 0 : Math.max(0, Math.min(4, Number(item.enchant || 0)));
+  const quality = Math.max(1, Math.min(5, Number(item.quality || 1)));
+  const itemName = encodeURIComponent(identifier) + (enchant > 0 ? '@' + enchant : '');
+  return 'https://render.albiononline.com/v1/item/' + itemName + '.png?quality=' + quality + '&size=217';
+}
+function classifyApiItem(item) { return item; }
+function apiItemBase(identifier) { return String(identifier || '').replace(/^T\d+_/, ''); }
+function getApiItemForGear(gear, expectedSource = null) {
+  if (!gear) return null;
+  return GAME_ITEMS_BY_ID.get(gear.identifier || gear.id) || null;
+}
+function migrateSavedGear() {
+  const allRoles = [...(state.roles || []), ...(state.tabs || []).flatMap(tab => tab.roles || [])];
+  const seen = new Set();
+  allRoles.forEach(role => {
+    if (!role || seen.has(role)) return; seen.add(role);
+    role.gear = role.gear || {};
+    Object.keys(role.gear).forEach(slot => {
+      const old = role.gear[slot]; if (!old) return;
+      const item = getApiItemForGear(old);
+      if (!item) { delete role.gear[slot]; return; }
+      role.gear[slot] = { ...old, ...item, id:item.id, identifier:item.id,
+        enchant:Number(old.enchant || 0), quality:Number(old.quality || 1) };
+    });
+    role.swaps = (Array.isArray(role.swaps) ? role.swaps : []).map(old => {
+      if (!old) return null; const item = getApiItemForGear(old);
+      return item ? { ...old, ...item, id:item.id, identifier:item.id,
+        enchant:Number(old.enchant || 0), quality:Number(old.quality || 1) } : null;
+    });
+  });
+}
+async function loadApiCatalog() {
+  if (API_LOAD_PROMISE) return API_LOAD_PROMISE;
+  API_LOAD_PROMISE = (async () => {
+    try {
+      const db = await readGameDumpCache();
+      if (!db) throw new Error('База Albion ещё не загружена. Нажмите «Загрузить базу (albion-db.json)».');
+      buildGameData(db);
+      API_LOAD_ERROR = '';
+      renderAll();
+      updateDatabaseStatus();
+      if (document.getElementById('pickerModal')?.classList.contains('open')) { renderPills(); renderItemCatalog(); }
+      return true;
+    } catch (error) {
+      API_READY = false; API_LOAD_ERROR = error.message || String(error); API_LOAD_PROMISE = null;
+      updateDatabaseStatus();
+      return false;
+    }
+  })();
+  return API_LOAD_PROMISE;
+}
+function updateDatabaseStatus() {
+  const button = document.getElementById('dbLoadButton');
+  if (button) button.textContent = API_READY ? 'База загружена ✓ · Заменить' : 'Загрузить базу (albion-db.json)';
+  const hint = document.getElementById('dbStatus');
+  if (hint) hint.textContent = API_READY ? 'База предметов и способностей готова' : (API_LOAD_ERROR || 'База не загружена');
+}
+async function importAlbionDatabase(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const button = document.getElementById('dbLoadButton');
+  if (button) { button.disabled = true; button.textContent = 'Читаю базу…'; }
+  try {
+    const parsed = JSON.parse(await file.text());
+    // Validate the exact supplied schema before replacing the cached database.
+    buildGameData(parsed);
+    await writeGameDumpCache(parsed);
+    API_LOAD_ERROR = ''; API_LOAD_PROMISE = Promise.resolve(true);
+    renderAll();
+    updateDatabaseStatus();
+    showToast('База Albion сохранена в IndexedDB');
+  } catch (error) {
+    API_READY = false; API_LOAD_ERROR = error.message || 'Ошибка чтения базы';
+    updateDatabaseStatus(); showToast('Ошибка базы: ' + API_LOAD_ERROR);
+  } finally {
+    if (button) button.disabled = false;
+    ev.target.value = '';
+  }
+}
+function getSkillChoices(key) { return CURRENT_SKILL_CHOICES && CURRENT_SKILL_CHOICES.key === key ? CURRENT_SKILL_CHOICES.choices : []; }
+function normalizeSpellSlot(value) { return String(value || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' '); }
+function toSkillChoiceFromDump(ref, spell, index, isWeapon) {
+  const iconCandidates = spellIconCandidates({ ...spell, id: spell.id || ref });
+  return { name:spellDisplayName(spell), icon:spell.icon || '', iconCandidates,
+    identifier:spell.id || ref, spellId:spell.id || ref,
+    type:String(spell.type || '').toLowerCase(), slot:String(spell.slot || '').toUpperCase(), description:'' };
+}
+async function fetchSkillChoices(key) {
+  const ok = await loadApiCatalog();
+  if (!ok) { window.LAST_SKILL_ERROR = API_LOAD_ERROR; return []; }
+  const role = getActiveRole();
+  const gearKey = ['Q','W','E','Пассивка'].includes(key) ? 'mainhand' :
+    String(key).startsWith('Шлем') ? 'head' : String(key).startsWith('Броня') ? 'armor' :
+    String(key).startsWith('Обувь') ? 'shoes' : null;
+  const gear = gearKey && role && role.gear ? role.gear[gearKey] : null;
+  const item = getApiItemForGear(gear);
+  if (!item) { window.LAST_SKILL_ERROR = 'Сначала выберите предмет в соответствующем слоте.'; return []; }
+  const isWeapon = gearKey === 'mainhand';
+  const isPassiveSlot = key === 'Пассивка' || String(key).toLowerCase().endsWith('пассивка');
+  const resolved = (item.spells || []).map((spellId, i) => ({ spell:GAME_SPELLS_BY_ID.get(spellId), index:i, id:spellId }))
+    .filter(x => x.spell).map(x => toSkillChoiceFromDump(x.id, x.spell, x.index, isWeapon));
+  let choices;
+  if (isPassiveSlot) {
+    // Пассивки определяются только типом passive или точным слотом PASSIVE.
+    choices = resolved.filter(spell => spell.type === 'passive' || spell.slot === 'PASSIVE');
+  } else if (isWeapon && ['Q','W','E'].includes(key)) {
+    // У оружия Q/W/E строго соответствуют spell.slot; никаких fallback между слотами.
+    choices = resolved.filter(spell => spell.slot === key);
+  } else {
+    // D/R/F (шлем, броня, обувь) — все активные способности выбранного предмета.
+    choices = resolved.filter(spell => spell.type === 'active');
+  }
+  window.LAST_SKILL_ERROR = choices.length ? '' : 'Для выбранного слота в массиве spells нет подходящих способностей.';
+  return choices;
+}
+async function fetchGlobalSpellChoices(key) {
+  await loadApiCatalog();
+  const passive = key === 'Пассивка' || String(key).toLowerCase().endsWith('пассивка');
+  const gearKey = ['Q','W','E','Пассивка'].includes(key) ? 'mainhand' : String(key).startsWith('Шлем') ? 'head' : String(key).startsWith('Броня') ? 'armor' : 'shoes';
+  const isWeapon = gearKey === 'mainhand';
+  return GAME_SPELL_LIST.map((spell, index) => toSkillChoiceFromDump(spell.id, spell, index, isWeapon))
+    .filter(spell => passive ? (spell.slot === 'PASSIVE' || spell.type === 'passive') :
+      (isWeapon && ['Q','W','E'].includes(key) ? spell.slot === key : spell.type === 'active'));
+}
+
+let state = {
+  title: 'ZvZ / Smallscale Сет', activeRoleId: null, roles: [],
+  tabs: [], activeTabId: null, partyCount: 4
+};
+
+let pickerCtx = { mode: 'slot', key: null, cat: 'all', tier: 8, enchant: 3, quality: 1 };
+
+function createEmptyRole(name = 'Новая роль', party = 'Пати 1') {
+  return {
+    id: 'r_' + Math.random().toString(36).slice(2, 9),
+    name,
+    party,
+    notes: '',
+    gear: {},
+    spells: { Q: '', W: '', E: '', 'Пассивка': '', 'Шлем (D)': '', 'Шлем пассивка': '', 'Броня (R)': '', 'Броня пассивка': '', 'Обувь (F)': '', 'Обувь пассивка': '', 'Доп.': '' },
+    swaps: [null, null, null, null, null, null]
+  };
+}
+
+function getRenderUrl(itemObj) { return itemIconUrl(itemObj); }
+// If an enchanted render is unavailable (common for mounts and some consumables), retry the base item icon.
+if (!window.__albionItemIconFallbackInstalled) {
+  window.__albionItemIconFallbackInstalled = true;
+  document.addEventListener('error', event => {
+    const img = event.target;
+    if (!(img instanceof HTMLImageElement)) return;
+    const src = img.getAttribute('src') || '';
+    if (!/\/v1\/item\/[^/?@]+@\d+\.png(?:\?|$)/.test(src) || img.dataset.baseFallbackTried === '1') return;
+    img.dataset.baseFallbackTried = '1';
+    img.src = src.replace(/@\d+(?=\.png)/, '');
+  }, true);
+}
+
+function getActiveRole() {
+  return state.roles.find(r => r.id === state.activeRoleId) || state.roles[0];
+}
+
+function init() {
+  const hash = location.hash.slice(1);
+  if (hash) {
+    try {
+      const json = decodeURIComponent(escape(atob(hash)));
+      const parsed = JSON.parse(json);
+      if (parsed && Array.isArray(parsed.roles) && parsed.roles.length) state = parsed;
+    } catch (e) {}
+  }
+  if (!Number.isFinite(Number(state.partyCount))) state.partyCount = 4;
+  if (!Array.isArray(state.tabs) || !state.tabs.length) {
+    state.tabs = [{ id: 'tab_' + Math.random().toString(36).slice(2,8), name: 'Вкладка', title: state.title, roles: state.roles, activeRoleId: state.activeRoleId, partyCount: state.partyCount }];
+    state.activeTabId = state.tabs[0].id;
+  } else if (!state.activeTabId || !state.tabs.some(t => t.id === state.activeTabId)) state.activeTabId = state.tabs[0].id;
+  const activeTab = state.tabs.find(t => t.id === state.activeTabId);
+  if (activeTab && Array.isArray(activeTab.roles) && activeTab.roles.length) {
+    state.title = activeTab.title || state.title; state.roles = activeTab.roles; state.activeRoleId = activeTab.activeRoleId || activeTab.roles[0].id; state.partyCount = Number(activeTab.partyCount) || state.partyCount;
+  }
+  if (!state.roles.length) {
+    const tank = createEmptyRole('Мейн Танк', 'Пати 1');
+    state.roles.push(tank);
+    state.activeRoleId = tank.id;
+  }
+  syncActiveTab();
+  renderAll();
+}
+
+function syncActiveTab() {
+  if (!Array.isArray(state.tabs)) state.tabs = [];
+  let tab = state.tabs.find(t => t.id === state.activeTabId);
+  if (!tab) { tab = { id: state.activeTabId || 'tab_' + Math.random().toString(36).slice(2,8), name: 'Сборка 1' }; state.tabs.push(tab); state.activeTabId = tab.id; }
+  Object.assign(tab, { title: state.title, roles: state.roles, activeRoleId: state.activeRoleId, partyCount: Number(state.partyCount) || 4 });
+}
+
+function renderAll() {
+  document.getElementById('compTitle').value = state.title;
+  renderBuildTabs();
+  renderSidebar();
+  renderCenter();
+  renderRight();
+}
+
+function renameBuildTab(id) {
+  const tab = state.tabs.find(t => t.id === id); if (!tab) return;
+  const name = prompt('Название вкладки:', tab.name || 'Сборка');
+  if (name && name.trim()) { tab.name = name.trim(); if (tab.id === state.activeTabId) state.title = name.trim(); syncActiveTab(); renderAll(); }
+}
+function renderBuildTabs() {
+  const nav = document.getElementById('buildTabs'); if (!nav) return;
+  nav.innerHTML = '';
+  (state.tabs || []).forEach(tab => {
+    const wrap = document.createElement('div'); wrap.className = 'tab-wrap';
+    const b = document.createElement('button'); b.className = 'build-tab' + (tab.id === state.activeTabId ? ' active' : '');
+    b.textContent = tab.name || 'Сборка'; b.onclick = () => switchBuildTab(tab.id); wrap.appendChild(b);
+    const edit = document.createElement('button'); edit.className = 'tab-rename'; edit.textContent = '✎'; edit.title = 'Переименовать вкладку'; edit.onclick = () => renameBuildTab(tab.id); wrap.appendChild(edit);
+    nav.appendChild(wrap);
+  });
+  const add = document.createElement('button'); add.textContent = '+ Вкладка'; add.onclick = addBuildTab; nav.appendChild(add);
+  const tools = document.createElement('div'); tools.className = 'build-tab-tools';
+  tools.innerHTML = '<label for="partyCountInput">Пачек</label><input id="partyCountInput" type="number" min="1" max="30" value="' + (state.partyCount || 4) + '">';
+  tools.querySelector('input').onchange = e => setPartyCount(e.target.value); nav.appendChild(tools);
+}
+function switchBuildTab(id) {
+  syncActiveTab(); const tab = state.tabs.find(t => t.id === id); if (!tab) return;
+  state.activeTabId = id; state.title = tab.title || tab.name; state.roles = tab.roles || []; state.activeRoleId = tab.activeRoleId || (state.roles[0] && state.roles[0].id); state.partyCount = Number(tab.partyCount) || 4;
+  if (!state.roles.length) { const role = createEmptyRole('Мейн', 'Пати 1'); state.roles.push(role); state.activeRoleId = role.id; }
+  renderAll();
+}
+function addBuildTab() {
+  syncActiveTab(); const n = state.tabs.length + 1; const tab = { id: 'tab_' + Math.random().toString(36).slice(2,8), name: 'Сборка ' + n, title: 'Сборка ' + n, roles: [], activeRoleId: null, partyCount: 4 };
+  state.tabs.push(tab); state.activeTabId = tab.id; state.title = tab.title; state.roles = []; state.activeRoleId = null; state.partyCount = 4;
+  const role = createEmptyRole('Мейн', 'Пати 1'); state.roles.push(role); state.activeRoleId = role.id; syncActiveTab(); renderAll();
+}
+function setPartyCount(value) {
+  const count = Math.max(1, Math.min(30, Number(value) || 1)); state.partyCount = count;
+  const allowed = new Set(Array.from({length: count}, (_,i) => 'Пати ' + (i+1)).concat('Запас'));
+  state.roles.forEach(r => { if (!allowed.has(r.party)) r.party = 'Пати 1'; });
+  syncActiveTab(); renderAll();
+}
+
+function renderSidebar() {
+  const list = document.getElementById('rolesList');
+  document.getElementById('roleCount').textContent = state.roles.length;
+  list.innerHTML = '';
+
+  const parties = Array.from({length: Math.max(1, Number(state.partyCount) || 4)}, (_,i) => 'Пати ' + (i+1)).concat('Запас');
+  parties.forEach(partyName => {
+    const group = state.roles.filter(r => (r.party || 'Пати 1') === partyName);
+    if (!group.length) return;
+    const div = document.createElement('div');
+    div.className = 'party-divider';
+    div.innerHTML = '<span>' + partyName + '</span><span>' + group.length + '</span>';
+    list.appendChild(div);
+
+    group.forEach(role => {
+      const item = document.createElement('div');
+      item.className = 'role-item' + (role.id === state.activeRoleId ? ' active' : '');
+      item.onclick = () => { state.activeRoleId = role.id; renderAll(); };
+      const weapon = role.gear.mainhand;
+      const weaponUrl = getRenderUrl(weapon);
+      const imgHtml = weaponUrl ? '<img src="' + weaponUrl + '" alt="">' : '<span style="font-size:10px;color:#555">?</span>';
+      item.innerHTML =
+        '<div class="role-mini-icon">' + imgHtml + '</div>' +
+        '<div class="role-meta">' +
+          '<div class="role-name">' + escapeHtml(role.name) + '</div>' +
+          '<div class="role-sub">' + (weapon ? 'T' + (weapon.tier || '?') + '.' + (weapon.enchant || 0) : 'Без оружия') + '</div>' +
+        '</div>' +
+        '<div class="role-btns">' +
+          '<button class="icon-btn" title="Дублировать" onclick="event.stopPropagation(); duplicateRole(\'' + role.id + '\')">⧉</button>' +
+          '<button class="icon-btn" title="Удалить" onclick="event.stopPropagation(); deleteRole(\'' + role.id + '\')">✕</button>' +
+        '</div>';
+      list.appendChild(item);
+    });
+  });
+}
+
+function renderCenter() {
+  const role = getActiveRole();
+  if (!role) return;
+  document.getElementById('roleNameInput').value = role.name;
+  const partySelect = document.getElementById('rolePartySelect');
+  partySelect.innerHTML = Array.from({length: Math.max(1, Number(state.partyCount) || 4)}, (_,i) => '<option value="Пати ' + (i+1) + '">Пати ' + (i+1) + '</option>').join('') + '<option value="Запас">Запас</option>';
+  partySelect.value = role.party || 'Пати 1';
+
+  const grid = document.getElementById('dollGrid');
+  grid.innerHTML = '';
+  const isTwoHand = role.gear.mainhand && role.gear.mainhand.twoHand;
+
+  SLOTS.forEach(slot => {
+    const box = document.createElement('div');
+    box.className = 'slot-box' + (slot.center ? ' mount-row' : '');
+    if (slot.key === 'offhand' && isTwoHand) box.classList.add('disabled');
+
+    const equipped = (slot.key === 'offhand' && isTwoHand) ? role.gear.mainhand : role.gear[slot.key];
+    if (equipped) {
+      const tag = equipped.fixedTier
+        ? (equipped.enchant > 0 ? '.' + equipped.enchant : '')
+        : 'T' + equipped.tier + '.' + equipped.enchant;
+      const equippedUrl = getRenderUrl(equipped);
+      const qualityNames = ['','Обычное','Хорошее','Выдающееся','Отличное','Шедевр'];
+      box.title = slot.label + ' · ' + (qualityNames[Number(equipped.quality || 1)] || 'Обычное');
+      box.innerHTML =
+        (equippedUrl ? '<img src="' + equippedUrl + '" alt="">' : '<span class="slot-placeholder">' + slot.label + '</span>') +
+        (tag ? '<span class="slot-tag">' + tag + '</span>' : '') +
+        (!(slot.key === 'offhand' && isTwoHand)
+          ? '<button class="slot-clear" onclick="event.stopPropagation(); clearSlot(\'' + slot.key + '\')">✕</button>'
+          : '');
+    } else {
+      box.innerHTML = '<span class="slot-placeholder">' + slot.label + '</span>';
+    }
+    box.onclick = () => openPicker('slot', slot.key, slot.cat, slot.label);
+    grid.appendChild(box);
+  });
+}
+
+function renderRight() {
+  const role = getActiveRole();
+  if (!role) return;
+  role.spells = role.spells || {};
+  const spellsGrid = document.getElementById('spellsGrid');
+  spellsGrid.innerHTML = '';
+  const groups = [
+    { gear:'mainhand', title:'Оружие', keys:['Q','W','E','Пассивка'] },
+    { gear:'head', title:'Шлем', keys:['Шлем (D)','Шлем пассивка'] },
+    { gear:'armor', title:'Броня', keys:['Броня (R)','Броня пассивка'] },
+    { gear:'shoes', title:'Обувь', keys:['Обувь (F)','Обувь пассивка'] }
+  ];
+  groups.forEach(group => {
+    const row = document.createElement('div'); row.className = 'skill-gear-row';
+    const gear = role.gear[group.gear];
+    const gearThumb = document.createElement('button');
+    gearThumb.className = 'skill-gear-thumb' + (gear ? ' has-item' : '');
+    gearThumb.title = gear ? gear.name : 'Выбрать: ' + group.title;
+    if (gear && getRenderUrl(gear)) {
+      const img = document.createElement('img'); img.src = getRenderUrl(gear); img.alt = group.title; gearThumb.appendChild(img);
+    } else gearThumb.textContent = group.title === 'Оружие' ? '⚔' : group.title === 'Шлем' ? '♙' : group.title === 'Броня' ? '▣' : '➤';
+    gearThumb.onclick = () => openPicker('slot', group.gear, group.gear === 'mainhand' ? 'weapon' : group.gear, group.title);
+    row.appendChild(gearThumb);
+    const skills = document.createElement('div'); skills.className = 'skill-gear-options';
+    group.keys.forEach(key => {
+      const chosen = role.spells[key];
+      const btn = document.createElement('button'); btn.className = 'skill-choice-icon' + (chosen ? ' selected' : '');
+      btn.title = key + (chosen ? ': ' + (chosen.name || chosen) : '');
+      if (chosen && typeof chosen === 'object' && chosen.name) {
+        const iconUrl = skillIconUrl(chosen);
+        if (iconUrl || skillFallbackIconUrl(chosen)) { const im = document.createElement('img'); im.alt = chosen.name; btn.appendChild(im); setSkillImageWithFallback(im, chosen, btn); }
+        else btn.textContent = '✧';
+      } else if (chosen) btn.textContent = String(chosen).slice(0,2);
+      else btn.innerHTML = '<span class="skill-plus">+</span><small>' + escapeHtml(key) + '</small>';
+      btn.onclick = () => openSkillPicker(key); skills.appendChild(btn);
+    });
+    row.appendChild(skills); spellsGrid.appendChild(row);
+  });
+  const swapsGrid = document.getElementById('swapsGrid'); swapsGrid.innerHTML = '';
+  for (let i = 0; i < 6; i++) {
+    const sw = role.swaps[i]; const box = document.createElement('div');
+    box.className = 'swap-box' + (sw ? ' filled' : '');
+    if (sw) {
+      const tag = 'T' + (sw.tier || '?') + '.' + (sw.enchant || 0);
+      const swapUrl = getRenderUrl(sw);
+      box.innerHTML = (swapUrl ? '<img src="' + swapUrl + '" alt="">' : '<span style="color:#8792a3;font-size:10px">' + escapeHtml(sw.name || 'Предмет') + '</span>') + (tag ? '<span class="slot-tag">' + tag + '</span>' : '') + '<button class="slot-clear" onclick="event.stopPropagation(); clearSwap(' + i + ')">✕</button>';
+    } else box.innerHTML = '<span style="color:#525c6e;font-size:18px">+</span>';
+    box.onclick = () => openPicker('swap', i, 'all', 'Свап #' + (i + 1)); swapsGrid.appendChild(box);
+  }
+  document.getElementById('roleNotes').value = role.notes || '';
+}
+
+function addRole() {
+  const role = createEmptyRole('Роль #' + (state.roles.length + 1), 'Пати 1');
+  state.roles.push(role);
+  state.activeRoleId = role.id;
+  renderAll();
+}
+
+function duplicateRole(id) {
+  const src = state.roles.find(r => r.id === id);
+  if (!src) return;
+  const copy = JSON.parse(JSON.stringify(src));
+  copy.id = 'r_' + Math.random().toString(36).slice(2, 9);
+  copy.name = src.name + ' (копия)';
+  state.roles.push(copy);
+  state.activeRoleId = copy.id;
+  renderAll();
+}
+
+function deleteRole(id) {
+  if (state.roles.length <= 1) return showToast('Должна остаться хотя бы 1 роль');
+  state.roles = state.roles.filter(r => r.id !== id);
+  if (state.activeRoleId === id) state.activeRoleId = state.roles[0].id;
+  renderAll();
+}
+
+function updateTitle(val) { state.title = val; }
+function updateRoleMeta(field, val) {
+  const role = getActiveRole();
+  if (!role) return;
+  role[field] = val;
+  if (field === 'name' || field === 'party') renderSidebar();
+}
+function updateSpell(k, val) { const role = getActiveRole(); if (role) role.spells[k] = val; }
+async function openSkillPicker(key) {
+  skillPickerKey = key; CURRENT_SKILL_CHOICES = null;
+  document.getElementById('skillModalTitle').textContent = 'Выбор: ' + key;
+  document.getElementById('skillSearch').value = '';
+  document.getElementById('skillCatalog').innerHTML = '<div class="empty-state">Загружаю способности предмета…</div>';
+  document.getElementById('skillModal').classList.add('open');
+  const choices = await fetchSkillChoices(key);
+  if (!document.getElementById('skillModal').classList.contains('open') || skillPickerKey !== key) return;
+  CURRENT_SKILL_CHOICES = {key, choices};
+  renderSkillCatalog();
+}
+function closeSkillPicker() { document.getElementById('skillModal').classList.remove('open'); }
+function renderSkillCatalog() {
+  const grid = document.getElementById('skillCatalog'); if (!grid) return;
+  const q = document.getElementById('skillSearch').value.trim().toLowerCase(); grid.innerHTML = '';
+  const choices = getSkillChoices(skillPickerKey).filter(skill => !q || skill.name.toLowerCase().includes(q));
+  choices.forEach(skill => {
+    const card = document.createElement('button'); card.className = 'skill-card'; card.title = skill.name;
+    const icon = document.createElement('span'); icon.className = 'skill-icon';
+    const url = skillIconUrl(skill);
+    if (url || skillFallbackIconUrl(skill)) {
+      const img = document.createElement('img'); img.alt = skill.name;
+      icon.appendChild(img); setSkillImageWithFallback(img, skill, icon);
+    } else icon.textContent = '✧';
+    const label = document.createElement('small'); label.textContent = skill.name; card.append(icon,label);
+    card.onclick = () => {
+      const active = getActiveRole(); if (!active) return; active.spells = active.spells || {};
+      active.spells[skillPickerKey] = { name:skill.name, icon:skill.icon || '', iconCandidates:skill.iconCandidates || [], identifier:skill.identifier || '', spellId:skill.spellId, type:skill.type || '', slot:skill.slot || '' };
+      closeSkillPicker(); renderRight();
+    };
+    grid.appendChild(card);
+  });
+  if (!choices.length) {
+    const empty = document.createElement('div'); empty.className = 'empty-state';
+    const role = getActiveRole();
+    const gearKey = ['Q','W','E','Пассивка'].includes(skillPickerKey) ? 'mainhand' :
+      String(skillPickerKey || '').startsWith('Шлем') ? 'head' :
+      String(skillPickerKey || '').startsWith('Броня') ? 'armor' :
+      String(skillPickerKey || '').startsWith('Обувь') ? 'shoes' : null;
+    const selectedGear = gearKey && role && role.gear ? role.gear[gearKey] : null;
+    empty.textContent = !selectedGear
+      ? 'Сначала выберите предмет в соответствующем слоте экипировки — способности загружаются для выбранного предмета.'
+      : (window.LAST_SKILL_ERROR || (API_LOAD_ERROR
+        ? 'Не удалось связаться с OpenAlbion. Проверьте интернет/VPN/блокировщик и нажмите «Повторить».'
+        : 'Для выбранного предмета в базе нет способностей этого слота.'));
+    grid.appendChild(empty);
+    if (selectedGear && API_READY) {
+      const globalBtn = document.createElement('button'); globalBtn.type = 'button'; globalBtn.className = 'pill active';
+      globalBtn.textContent = 'Искать в общем каталоге способностей';
+      globalBtn.onclick = async () => {
+        globalBtn.disabled = true; globalBtn.textContent = 'Загружаю общий каталог…';
+        const allChoices = await fetchGlobalSpellChoices(skillPickerKey);
+        CURRENT_SKILL_CHOICES = { key: skillPickerKey, choices: allChoices };
+        if (allChoices.length) window.LAST_SKILL_ERROR = 'Показаны способности из общего каталога. Выбирайте подходящую вручную.';
+        renderSkillCatalog();
+      };
+      grid.appendChild(globalBtn);
+    }
+    if (selectedGear && !API_READY) {
+      const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'pill active';
+      retry.textContent = 'Повторить загрузку';
+      retry.onclick = async () => {
+        retry.disabled = true; retry.textContent = 'Загружаю…';
+        API_LOAD_PROMISE = null; API_READY = false; API_LOAD_ERROR = '';
+        await loadApiCatalog();
+        const refreshed = await fetchSkillChoices(skillPickerKey);
+        if (document.getElementById('skillModal').classList.contains('open')) {
+          CURRENT_SKILL_CHOICES = { key: skillPickerKey, choices: refreshed };
+          renderSkillCatalog();
+        }
+      };
+      grid.appendChild(retry);
+    }
+  }
+}
+
+function clearSlot(key) {
+  const role = getActiveRole();
+  delete role.gear[key];
+  renderAll();
+}
+function clearSwap(idx) {
+  const role = getActiveRole();
+  role.swaps[idx] = null;
+  renderRight();
+}
+
+function applyTierToApiItem(item, tier, enchant) {
+  if (!item) return;
+  const family = apiItemBase(item.identifier);
+  const match = API_CATALOG.find(candidate => apiItemBase(candidate.identifier) === family && candidate.tier === tier);
+  if (match) Object.assign(item, match, { enchant });
+  else item.enchant = enchant;
+}
+
+function applyGlobalTier(allRoles) {
+  const tier = Number(document.getElementById('globalTier').value);
+  const enchant = Number(document.getElementById('globalEnchant').value);
+  const targets = allRoles ? state.roles : [getActiveRole()];
+  targets.forEach(role => {
+    if (!role) return;
+    Object.values(role.gear || {}).forEach(item => applyTierToApiItem(item, tier, enchant));
+    (role.swaps || []).forEach(item => applyTierToApiItem(item, tier, enchant));
+  });
+  renderAll();
+  showToast(allRoles ? 'Тир и зачарование применены ко всему рейду' : 'Тир и зачарование применены к роли');
+}
+
+async function openPicker(mode, key, cat, label) {
+  const role = getActiveRole();
+  const existing = mode === 'slot' ? role.gear[key] : role.swaps[key];
+  pickerCtx = { mode, key, cat, tier: existing && Number.isFinite(Number(existing.tier)) ? Number(existing.tier) : 8, enchant: existing ? Number(existing.enchant || 0) : Number(document.getElementById('globalEnchant').value || 0), quality: existing ? Number(existing.quality || 1) : 1 };
+  document.getElementById('modalTitle').textContent = label;
+  document.getElementById('itemSearch').value = '';
+  document.getElementById('itemsGrid').innerHTML = '<div class="empty-state">Загружаю базу предметов…</div>';
+  document.getElementById('pickerModal').classList.add('open');
+  await loadApiCatalog();
+  if (!document.getElementById('pickerModal').classList.contains('open')) return;
+  renderPills(); renderItemCatalog();
+  setTimeout(() => document.getElementById('itemSearch').focus(), 50);
+}
+
+function closeModal() {
+  document.getElementById('pickerModal').classList.remove('open');
+}
+
+function renderPills() {
+  const tRow = document.getElementById('tierPills');
+  tRow.innerHTML = '';
+  tRow.innerHTML = '<span>Тир:</span>';
+  [4,5,6,7,8].forEach(tier => {
+    const button = document.createElement('button');
+    button.className = 'pill' + (Number(pickerCtx.tier) === tier ? ' active' : '');
+    button.textContent = 'T' + tier;
+    button.onclick = () => { pickerCtx.tier = tier; renderPills(); renderItemCatalog(); };
+    tRow.appendChild(button);
+  });
+  const eRow = document.getElementById('enchantPills');
+  eRow.innerHTML = '<span>Зачарование:</span>';
+  [0,1,2,3,4].forEach(enchant => {
+    const button = document.createElement('button');
+    button.className = 'pill' + (Number(pickerCtx.enchant) === enchant ? ' active' : '');
+    button.textContent = '.' + enchant;
+    button.onclick = () => { pickerCtx.enchant = enchant; renderPills(); renderItemCatalog(); };
+    eRow.appendChild(button);
+  });
+  const qRow = document.getElementById('qualityPills');
+  qRow.innerHTML = '<span>Качество:</span>';
+  [['Обычное',1],['Хорошее',2],['Выдающееся',3],['Отличное',4],['Шедевр',5]].forEach(([name, quality]) => {
+    const button = document.createElement('button');
+    button.className = 'pill' + (Number(pickerCtx.quality) === quality ? ' active' : '');
+    button.textContent = name;
+    button.title = name;
+    button.onclick = () => { pickerCtx.quality = quality; renderPills(); renderItemCatalog(); };
+    qRow.appendChild(button);
+  });
+}
+function renderItemCatalog() {
+  const query = document.getElementById('itemSearch').value.trim().toLowerCase();
+  const grid = document.getElementById('itemsGrid'); grid.innerHTML = '';
+  if (!API_READY) {
+    const wrap = document.createElement('div'); wrap.className = 'empty-state';
+    const status = document.createElement('div');
+    status.textContent = API_LOAD_ERROR
+      ? 'Дампы Albion сейчас недоступны из браузера. Проверьте интернет/VPN/блокировщик и нажмите «Повторить». ' + API_LOAD_ERROR
+      : 'Каталог Albion пока недоступен. Нажмите «Повторить загрузку».';
+    wrap.appendChild(status);
+    const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'pill active';
+    retry.textContent = 'Повторить загрузку';
+    retry.onclick = async () => {
+      retry.disabled = true; retry.textContent = 'Загружаю…';
+      API_LOAD_PROMISE = null; API_READY = false; API_LOAD_ERROR = '';
+      await loadApiCatalog();
+      renderPills(); renderItemCatalog();
+      retry.disabled = false; retry.textContent = 'Повторить загрузку';
+    };
+    wrap.appendChild(retry); grid.appendChild(wrap); return;
+  }
+  const filtered = API_CATALOG.filter(item =>
+    (pickerCtx.cat === 'all' || item.cat === pickerCtx.cat) &&
+    (pickerCtx.cat !== 'consumables' || (pickerCtx.key === 'potion' ? /_POTION_/.test(item.id) : pickerCtx.key === 'food' ? /_(?:MEAL|FISH)_/.test(item.id) : true)) &&
+    Number(item.tier) === Number(pickerCtx.tier) &&
+    (!query || String(item.localizedName?.ru || '').toLowerCase().includes(query) || String(item.localizedName?.en || '').toLowerCase().includes(query) || item.identifier.toLowerCase().includes(query))
+  );
+  filtered.forEach(item => {
+    const selected = { ...item, enchant: item.cat === 'mount' ? 0 : Number(pickerCtx.enchant || 0), quality: Number(pickerCtx.quality || 1) };
+    const card = document.createElement('button'); card.type = 'button'; card.className = 'item-card';
+    const url = itemIconUrl(selected);
+    if (url) {
+      const img = document.createElement('img'); img.src = url; img.loading = 'lazy'; img.alt = item.name;
+      img.onerror = () => { img.remove(); card.insertAdjacentText('afterbegin', item.name.slice(0,2)); };
+      card.appendChild(img);
+    }
+    const label = document.createElement('div'); label.className = 'item-card-name'; label.textContent = item.name; card.appendChild(label);
+    card.onclick = () => applySelectedItem(selected);
+    grid.appendChild(card);
+  });
+  if (!filtered.length) {
+    const empty = document.createElement('div'); empty.className = 'empty-state'; empty.textContent = 'В базе нет предметов для выбранного фильтра.'; grid.appendChild(empty);
+  }
+}
+
+function applySelectedItem(itemObj) {
+  if (!itemObj || !itemObj.identifier) return;
+  const role = getActiveRole(); if (!role) return;
+  const selected = { ...itemObj, id: String(itemObj.identifier), apiId: itemObj.identifier,
+    identifier: itemObj.identifier, enchant: Number(itemObj.enchant || 0), quality: Number(itemObj.quality || 1) };
+  if (pickerCtx.mode === 'slot') {
+    const previous = role.gear[pickerCtx.key];
+    const changed = !previous || String(previous.identifier || previous.apiId) !== String(selected.identifier);
+    role.gear[pickerCtx.key] = selected;
+    if (changed) {
+      const reset = pickerCtx.key === 'mainhand' ? ['Q','W','E','Пассивка'] :
+        pickerCtx.key === 'head' ? ['Шлем (D)','Шлем пассивка'] :
+        pickerCtx.key === 'armor' ? ['Броня (R)','Броня пассивка'] :
+        pickerCtx.key === 'shoes' ? ['Обувь (F)','Обувь пассивка'] : [];
+      reset.forEach(key => { if (role.spells) delete role.spells[key]; });
+    }
+    if (pickerCtx.key === 'mainhand' && selected.twoHand) delete role.gear.offhand;
+  } else role.swaps[pickerCtx.key] = selected;
+  closeModal(); renderAll();
+}
+
+function copyShareLink() {
+  syncActiveTab();
+  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+  location.hash = encoded;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(location.href).then(() => showToast('Ссылка с сетапом скопирована!'));
+  } else {
+    showToast('Ссылка обновлена в адресной строке');
+  }
+}
+
+function exportJson() {
+  syncActiveTab();
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (state.title || 'albion-comp').replace(/[^a-zа-я0-9_-]/gi, '_') + '.json';
+  a.click();
+}
+
+function importJson(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (parsed && Array.isArray(parsed.roles)) {
+        state = parsed;
+        init();
+        showToast('Рейд загружен!');
+      }
+    } catch (err) {
+      showToast('Ошибка чтения файла');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+}
+
+init();
+loadApiCatalog();
+</script>
+
+
+
+
+
+
+
+
+<script>
+(async function() {
+  const PASTE_API = "https://api.pastes.dev";
+
+  if (location.hash.startsWith('#p=')) {
+    sessionStorage.setItem('pending_paste_key', location.hash.slice(3));
+  }
+
+  let interceptingSave = false;
+  let onSaveCaptured = null;
+
+  const origCreateObjectURL = URL.createObjectURL;
+  URL.createObjectURL = function(blob) {
+    if (interceptingSave && blob instanceof Blob) {
+      interceptingSave = false;
+      blob.text().then(text => { if (onSaveCaptured) onSaveCaptured(text); });
+      return 'javascript:void(0)';
+    }
+    return origCreateObjectURL.apply(this, arguments);
+  };
+
+  const origClick = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function() {
+    if ((this.download && this.download.endsWith('.txt')) || this.href === 'javascript:void(0)') return;
+    return origClick.apply(this, arguments);
+  };
+
+  let pendingFileToInject = null;
+  const origInputClick = HTMLInputElement.prototype.click;
+  HTMLInputElement.prototype.click = function() {
+    if (this.type === 'file' && pendingFileToInject) {
+      const dt = new DataTransfer();
+      dt.items.add(pendingFileToInject);
+      this.files = dt.files;
+      pendingFileToInject = null;
+      this.dispatchEvent(new Event('change', { bubbles: true }));
+      return;
+    }
+    return origInputClick.apply(this, arguments);
+  };
+
+  function copyToClipboard(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    // 1. Автозагрузка albion-db.json с хостинга
+    if (location.protocol.startsWith('http') && !sessionStorage.getItem('db_auto_loaded')) {
+      fetch('./albion-db.json')
+        .then(r => r.ok ? r.json() : null)
+        .then(async (data) => {
+          if (!data || !indexedDB.databases) return;
+          const dbs = await indexedDB.databases();
+          for (const info of dbs) {
+            if (!info.name) continue;
+            const req = indexedDB.open(info.name);
+            req.onsuccess = () => {
+              const db = req.result;
+              const stores = Array.from(db.objectStoreNames);
+              if (!stores.length) return;
+              const tx = db.transaction(stores[0], 'readwrite');
+              const store = tx.objectStore(stores[0]);
+              const keysReq = store.getAllKeys();
+              keysReq.onsuccess = () => {
+                store.put(data, keysReq.result[0] || 'albion-db');
+                tx.oncomplete = () => {
+                  sessionStorage.setItem('db_auto_loaded', '1');
+                  location.reload();
+                };
+              };
+            };
+          }
+        }).catch(() => {});
+    }
+
+    // 2. Генерация короткой ссылки (#p=XXXXXXX) для Discord
+    const shareBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Ссылка на'));
+    if (shareBtn) {
+      const freshBtn = shareBtn.cloneNode(true);
+      shareBtn.parentNode.replaceChild(freshBtn, shareBtn);
+      
+      freshBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        
+        const saveBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Сохранить файл'));
+        if (!saveBtn) return;
+        
+        const oldText = freshBtn.textContent;
+        freshBtn.textContent = 'Создаём ссылку...';
+        
+        onSaveCaptured = async (jsonText) => {
+          try {
+            const resp = await fetch(PASTE_API + '/post', {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/json' },
+              body: jsonText
+            });
+            const res = await resp.json();
+            if (res && res.key) {
+              const shortUrl = location.origin + location.pathname + '#p=' + res.key;
+              copyToClipboard(shortUrl);
+              freshBtn.textContent = 'Короткая ссылка скопирована!';
+            } else {
+              freshBtn.textContent = 'Ошибка сети';
+            }
+          } catch (err) {
+            freshBtn.textContent = 'Ошибка сети';
+          }
+          setTimeout(() => freshBtn.textContent = oldText, 2200);
+        };
+        
+        interceptingSave = true;
+        saveBtn.click();
+      });
+    }
+
+    // 3. Восстановление билда по короткой ссылке (#p=XXXXXXX)
+    const pasteKey = sessionStorage.getItem('pending_paste_key');
+    if (pasteKey) {
+      setTimeout(async () => {
+        try {
+          const resp = await fetch(PASTE_API + '/' + pasteKey);
+          if (!resp.ok) return;
+          const jsonText = await resp.text();
+          sessionStorage.removeItem('pending_paste_key');
+          
+          const file = new File([jsonText], 'shared-comp.json', { type: 'application/json' });
+          const loadBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Загрузить файл'));
+          if (loadBtn) {
+            pendingFileToInject = file;
+            loadBtn.click();
+          }
+        } catch (err) { console.error(err); }
+      }, 500);
+    }
+  });
+})();
+</script>
 
 
 <script>
 (function() {
-  // Скрываем лишний блок "НАЗВАНИЕ СЕТАПА" и поле ввода под ним в левой панели
-  function hideSetupInput() {
-    const sidebar = document.querySelector('.sidebar');
-    if (!sidebar) return;
-    sidebar.querySelectorAll('div, label, span').forEach(el => {
-      if (el.children.length === 0 && el.textContent.trim().toUpperCase() === 'НАЗВАНИЕ СЕТАПА') {
-        const box = el.parentElement;
-        if (box && box !== sidebar) box.style.display = 'none';
+  const removeNetlify = () => {
+    document.querySelectorAll('body > *').forEach(el => {
+      if (el.shadowRoot && el.shadowRoot.innerHTML.includes('Netlify')) el.remove();
+      if (el.innerText && el.innerText.includes('Powered by Netlify')) el.remove();
+    });
+  };
+  removeNetlify();
+  new MutationObserver(removeNetlify).observe(document.body, { childList: true, subtree: true });
+})();
+</script>
+
+<style>
+.cat-tab-btn{background:#2b1442!important;border-color:#6b10b2!important;color:#e3b8ff!important;font-weight:700!important}
+.cat-save-btn{background:#231236!important;border-color:#6b10b2!important;color:#deb0ff!important}
+.cat-bg{position:fixed;inset:0;background:rgba(5,4,9,.85);display:none;align-items:center;justify-content:center;z-index:9999;padding:14px}
+.cat-bg.open{display:flex}
+.cat-box{width:100%;max-width:780px;max-height:85vh;background:#13101a;border:1px solid #4a236b;border-radius:8px;display:flex;flex-direction:column;overflow:hidden}
+.cat-top{padding:11px 14px;border-bottom:1px solid #261f33;display:flex;justify-content:space-between;align-items:center}
+.cat-list{padding:12px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.cat-item{background:#0d0a14;border:1px solid #2c2140;border-radius:6px;padding:9px;display:flex;flex-direction:column;gap:7px;cursor:grab}
+.cat-act{display:flex;gap:4px;align-items:center;padding-top:6px;border-top:1px solid #1f192b;margin-top:auto}
+.cat-act select{padding:4px;font-size:11px;flex:1}
+.cat-ins{background:#6b10b2!important;color:#fff!important;border-color:#6b10b2!important;font-weight:700;padding:4px 8px}
+.build-tab.drag-over{outline:2px dashed #c98aff!important;background:rgba(107,16,178,.35)!important}
+</style>
+<div class="cat-bg" id="catModal"><div class="cat-box">
+  <div class="cat-top"><b>📚 Каталог билдов (<span id="catCnt">0</span>)</b><button id="catCls">✕</button></div>
+  <div class="cat-list" id="catGrid"></div>
+</div></div>
+
+
+
+
+
+<script>
+(function(){
+  function drawRichBranch(pts, density, len, thick) {
+    const shades = ['#0f2e1d', '#16422b', '#1e5638', '#286e48', '#35885b', '#47a370'];
+    let out = '';
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [x1, y1] = pts[i], [x2, y2] = pts[i + 1];
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      const segLen = Math.hypot(x2 - x1, y2 - y1);
+      const steps = Math.max(4, Math.floor(segLen * density));
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const bx = x1 + (x2 - x1) * t;
+        const by = y1 + (y2 - y1) * t;
+        for (let side of [-1, 1]) {
+          for (let layer = 0; layer < 2; layer++) {
+            const spread = side * (0.45 + layer * 0.42 + ((s * 7 + layer * 3) % 5) * 0.06);
+            const nAng = ang + spread;
+            const nLen = len * (0.65 + ((s * 13 + layer * 5) % 7) * 0.07) * (1 - (i / pts.length) * 0.25);
+            const ex = bx + Math.cos(nAng) * nLen;
+            const ey = by + Math.sin(nAng) * nLen;
+            const col = shades[(s + layer * 2 + (side > 0 ? 1 : 0)) % shades.length];
+            out += `<line x1="${bx.toFixed(1)}" y1="${by.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${col}" stroke-width="${thick}" stroke-linecap="round"/>`;
+          }
+        }
+      }
+      out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#2b1d12" stroke-width="${thick + 1.4}" stroke-linecap="round"/>`;
+    }
+    return out;
+  }
+
+  function mountXmas(){
+    if(!document.getElementById('xmasGarland')){
+      const g=document.createElement('div');g.id='xmasGarland';g.className='xmas-garland';
+      const cols=['#ff3b3f','#ffd166','#06d6a0','#38bdf8','#c084fc'];
+      let p='',st=68,cnt=Math.ceil(window.innerWidth/st)+2;
+      for(let i=0;i<cnt;i++){
+        const x1=i*st,x2=x1+st,xm=x1+st/2,c=cols[i%cols.length];
+        const pts=[];
+        for(let k=0;k<=6;k++){const t=k/6;pts.push([x1+st*t, 3+Math.sin(t*Math.PI)*12]);}
+        p+=drawRichBranch(pts, 0.55, 15, 1.5);
+        p+=`<rect x="${xm-2.8}" y="14" width="5.6" height="4.5" rx="1" fill="#d9a441"/><circle cx="${xm}" cy="25" r="7" fill="${c}" style="color:${c}" class="xmas-bulb"/><circle cx="${xm-2.2}" cy="22.5" r="2" fill="rgba(255,255,255,.7)"/>`;
+      }
+      g.innerHTML=`<svg width="100%" height="50">${p}</svg>`;document.body.appendChild(g);
+    }
+    const s=document.querySelector('.center-stage');
+    if(s&&!document.getElementById('xmasLeft')){
+      const l=document.createElement('div');l.id='xmasLeft';l.className='xmas-l';
+      let bSvg='';
+      // Задний план — высокие и длинные раскидистые лапы
+      bSvg+=drawRichBranch([[0,305],[15,215],[38,135],[68,68],[105,18]], 0.55, 22, 1.7);
+      bSvg+=drawRichBranch([[38,135],[52,85],[72,45]], 0.5, 16, 1.5);
+      bSvg+=drawRichBranch([[0,305],[45,220],[102,148],[168,88],[235,45]], 0.58, 26, 1.9);
+      bSvg+=drawRichBranch([[102,148],[135,95],[175,55]], 0.52, 19, 1.6);
+      bSvg+=drawRichBranch([[5,308],[75,235],[155,175],[242,128],[325,95]], 0.58, 27, 1.9);
+      bSvg+=drawRichBranch([[155,175],[215,125],[278,88]], 0.52, 20, 1.6);
+      // Средний план — пышные ветки разного наклона
+      bSvg+=drawRichBranch([[10,310],[95,258],[195,215],[298,182],[395,160]], 0.58, 26, 1.9);
+      bSvg+=drawRichBranch([[195,215],[268,172],[340,142]], 0.5, 19, 1.6);
+      bSvg+=drawRichBranch([[15,312],[115,282],[225,258],[335,240],[425,228]], 0.58, 25, 1.8);
+      // Передний план — короткие густые побеги
+      bSvg+=drawRichBranch([[0,308],[38,265],[82,228],[125,198]], 0.62, 21, 1.7);
+      bSvg+=drawRichBranch([[20,312],[85,292],[155,278],[220,270]], 0.62, 20, 1.7);
+      // Две шишки и гроздья ягод
+      bSvg+=`<g transform="translate(88,238) rotate(24)"><ellipse cx="0" cy="0" rx="14" ry="20" fill="#5c381e" stroke="#3b2210" stroke-width="2"/><path d="M-10,-8 Q0,-2 10,-8 M-12,0 Q0,7 12,0 M-10,8 Q0,14 10,8" stroke="#855634" stroke-width="2.2" fill="none"/></g>`;
+      bSvg+=`<g transform="translate(122,256) rotate(48)"><ellipse cx="0" cy="0" rx="11" ry="16" fill="#4f2f18" stroke="#331d0d" stroke-width="1.8"/><path d="M-8,-6 Q0,-1 8,-6 M-9,0 Q0,6 9,0 M-8,6 Q0,11 8,6" stroke="#784c2c" stroke-width="2" fill="none"/></g>`;
+      bSvg+=`<circle cx="162" cy="222" r="7" fill="#d62828"/><circle cx="160" cy="220" r="2" fill="#ff9999"/><circle cx="176" cy="228" r="6.5" fill="#e63946"/><circle cx="174" cy="226" r="1.8" fill="#ff9999"/><circle cx="167" cy="236" r="6" fill="#ba181b"/>`;
+      bSvg+=`<circle cx="62" cy="195" r="5.5" fill="#e63946"/><circle cx="60" cy="193" r="1.6" fill="#ff9999"/><circle cx="72" cy="201" r="5" fill="#d62828"/>`;
+      l.innerHTML=`<svg viewBox="0 0 440 310" width="440" height="310">${bSvg}</svg>`;
+      s.appendChild(l);
+
+      const r=document.createElement('div');r.id='xmasRight';r.className='xmas-r';
+      r.innerHTML=`<svg viewBox="0 0 220 225" width="205" height="215"><path d="M58,175 L24,152 M36,160 L30,144 M36,160 L20,164" stroke="#6b442a" stroke-width="4.5" stroke-linecap="round" fill="none"/><path d="M162,175 L196,152 M184,160 L190,144 M184,160 L200,164" stroke="#6b442a" stroke-width="4.5" stroke-linecap="round" fill="none"/><circle cx="110" cy="212" r="62" fill="#f4f8fc" stroke="#2d2638" stroke-width="3.5"/><circle cx="110" cy="186" r="5" fill="#3a3246"/><circle cx="110" cy="206" r="5" fill="#3a3246"/><circle cx="110" cy="116" r="46" fill="#fff" stroke="#2d2638" stroke-width="3.5"/><path d="M70,152 Q110,166 150,152 L154,168 Q110,182 66,168 Z" fill="#f06565" stroke="#2d2638" stroke-width="3.2" stroke-linejoin="round"/><path d="M84,156 L82,172 M100,159 L99,175 M118,159 L119,175 M134,156 L136,172" stroke="#fff" stroke-width="5"/><path d="M126,166 L132,206 L152,202 L144,163 Z" fill="#f06565" stroke="#2d2638" stroke-width="3.2" stroke-linejoin="round"/><line x1="128" y1="178" x2="147" y2="175" stroke="#fff" stroke-width="5"/><line x1="130" y1="191" x2="149" y2="188" stroke="#fff" stroke-width="5"/><circle cx="91" cy="112" r="6.5" fill="#231f20"/><circle cx="89" cy="110" r="2.2" fill="#fff"/><circle cx="129" cy="112" r="6.5" fill="#231f20"/><circle cx="127" cy="110" r="2.2" fill="#fff"/><ellipse cx="81" cy="124" rx="7" ry="4" fill="#ff9ebb" opacity=".85"/><ellipse cx="139" cy="124" rx="7" ry="4" fill="#ff9ebb" opacity=".85"/><path d="M100,130 Q110,139 120,130" fill="none" stroke="#231f20" stroke-width="3" stroke-linecap="round"/><polygon points="108,117 132,122 108,126" fill="#ff7b29" stroke="#2d2638" stroke-width="2.5" stroke-linejoin="round"/><path d="M68,94 C68,54 152,54 152,94 Z" fill="#f06565" stroke="#2d2638" stroke-width="3.5"/><path d="M74,78 L146,78 M86,65 L134,65" stroke="#fff" stroke-width="5" opacity=".85"/><path d="M95,58 L92,88 M110,56 L110,88 M125,58 L128,88" stroke="#fff" stroke-width="4" opacity=".7"/><rect x="62" y="86" width="96" height="17" rx="8.5" fill="#8ecae6" stroke="#2d2638" stroke-width="3.5"/><circle cx="110" cy="46" r="14" fill="#fff" stroke="#2d2638" stroke-width="3.5"/></svg>`;
+      s.appendChild(r);
+    }
+  }
+  window.addEventListener('DOMContentLoaded',()=>{mountXmas();setInterval(mountXmas,1000);});
+})();
+</script>
+
+<style>
+.workspace { position: relative !important; }
+body.hide-left .sidebar { display: none !important; }
+body.hide-right .right-panel { display: none !important; }
+body.hide-left:not(.hide-right) .workspace { grid-template-columns: minmax(420px, 1fr) 336px !important; }
+body.hide-right:not(.hide-left) .workspace { grid-template-columns: 320px minmax(420px, 1fr) !important; }
+body.hide-left.hide-right .workspace { grid-template-columns: 1fr !important; }
+body.hide-top header, body.hide-top .build-tabs { display: none !important; }
+
+.panel-toggle-btn {
+  position: fixed; z-index: 870;
+  background: #1a1326 !important; border: 1px solid #4a236b !important; color: #deb0ff !important;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 !important; font-size: 11px !important; line-height: 1 !important;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.5); cursor: pointer;
+}
+.panel-toggle-btn:hover { background: #6b10b2 !important; color: #fff !important; border-color: #c98aff !important; }
+#toggleLeftBtn, #toggleRightBtn { width: 20px; height: 48px; top: 50%; transform: translateY(-50%); }
+#toggleLeftBtn { border-radius: 0 6px 6px 0; border-left: 0 !important; }
+#toggleRightBtn { border-radius: 6px 0 0 6px; border-right: 0 !important; }
+#toggleTopBtn { width: 52px; height: 18px; left: 50%; transform: translateX(-50%); border-radius: 0 0 6px 6px; border-top: 0 !important; }
+@media (max-width: 760px) { .panel-toggle-btn { display: none !important; } }
+</style>
+<script>
+(function() {
+  function syncArrows() {
+    const lb = document.getElementById('toggleLeftBtn');
+    const rb = document.getElementById('toggleRightBtn');
+    const tb = document.getElementById('toggleTopBtn');
+    if (!lb || !rb || !tb) return;
+
+    const sb = document.querySelector('.sidebar');
+    const rp = document.querySelector('.right-panel');
+    const tabs = document.querySelector('.build-tabs');
+
+    if (document.body.classList.contains('hide-left') || !sb) {
+      lb.style.left = '0px'; lb.textContent = '▶';
+    } else {
+      lb.style.left = sb.getBoundingClientRect().right + 'px'; lb.textContent = '◀';
+    }
+
+    if (document.body.classList.contains('hide-right') || !rp) {
+      rb.style.right = '0px'; rb.textContent = '◀';
+    } else {
+      rb.style.right = Math.max(0, window.innerWidth - rp.getBoundingClientRect().left) + 'px'; rb.textContent = '▶';
+    }
+
+    if (document.body.classList.contains('hide-top') || !tabs) {
+      tb.style.top = '0px'; tb.textContent = '▼';
+    } else {
+      tb.style.top = tabs.getBoundingClientRect().bottom + 'px'; tb.textContent = '▲';
+    }
+  }
+
+  function initArrows() {
+    [
+      { id: 'toggleLeftBtn', cls: 'hide-left' },
+      { id: 'toggleRightBtn', cls: 'hide-right' },
+      { id: 'toggleTopBtn', cls: 'hide-top' }
+    ].forEach(c => {
+      if (document.getElementById(c.id)) return;
+      const b = document.createElement('button');
+      b.id = c.id; b.className = 'panel-toggle-btn';
+      b.onclick = () => { document.body.classList.toggle(c.cls); setTimeout(syncArrows, 20); };
+      document.body.appendChild(b);
+    });
+    syncArrows();
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    initArrows();
+    window.addEventListener('resize', syncArrows);
+    setInterval(syncArrows, 350);
+  });
+})();
+</script>
+
+
+<style>
+.workspace { position: relative !important; }
+body.hide-left .sidebar { display: none !important; }
+body.hide-right .right-panel { display: none !important; }
+body.hide-left:not(.hide-right) .workspace { grid-template-columns: minmax(420px, 1fr) 336px !important; }
+body.hide-right:not(.hide-left) .workspace { grid-template-columns: 320px minmax(420px, 1fr) !important; }
+body.hide-left.hide-right .workspace { grid-template-columns: 1fr !important; }
+body.hide-top header, body.hide-top .build-tabs { display: none !important; }
+
+.panel-toggle-btn {
+  position: fixed; z-index: 870;
+  background: #1a1326 !important; border: 1px solid #4a236b !important; color: #deb0ff !important;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 !important; font-size: 11px !important; line-height: 1 !important;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.5); cursor: pointer;
+}
+.panel-toggle-btn:hover { background: #6b10b2 !important; color: #fff !important; border-color: #c98aff !important; }
+#toggleLeftBtn, #toggleRightBtn { width: 20px; height: 48px; top: 50%; transform: translateY(-50%); }
+#toggleLeftBtn { border-radius: 0 6px 6px 0; border-left: 0 !important; }
+#toggleRightBtn { border-radius: 6px 0 0 6px; border-right: 0 !important; }
+#toggleTopBtn { width: 52px; height: 18px; left: 50%; transform: translateX(-50%); border-radius: 0 0 6px 6px; border-top: 0 !important; }
+@media (max-width: 760px) { .panel-toggle-btn { display: none !important; } }
+</style>
+<script>
+(function() {
+  function syncArrows() {
+    const lb = document.getElementById('toggleLeftBtn');
+    const rb = document.getElementById('toggleRightBtn');
+    const tb = document.getElementById('toggleTopBtn');
+    if (!lb || !rb || !tb) return;
+
+    const sb = document.querySelector('.sidebar');
+    const rp = document.querySelector('.right-panel');
+    const tabs = document.querySelector('.build-tabs');
+
+    if (document.body.classList.contains('hide-left') || !sb) {
+      lb.style.left = '0px'; lb.textContent = '▶';
+    } else {
+      lb.style.left = sb.getBoundingClientRect().right + 'px'; lb.textContent = '◀';
+    }
+
+    if (document.body.classList.contains('hide-right') || !rp) {
+      rb.style.right = '0px'; rb.textContent = '◀';
+    } else {
+      rb.style.right = Math.max(0, window.innerWidth - rp.getBoundingClientRect().left) + 'px'; rb.textContent = '▶';
+    }
+
+    if (document.body.classList.contains('hide-top') || !tabs) {
+      tb.style.top = '0px'; tb.textContent = '▼';
+    } else {
+      tb.style.top = tabs.getBoundingClientRect().bottom + 'px'; tb.textContent = '▲';
+    }
+  }
+
+  function initArrows() {
+    [
+      { id: 'toggleLeftBtn', cls: 'hide-left' },
+      { id: 'toggleRightBtn', cls: 'hide-right' },
+      { id: 'toggleTopBtn', cls: 'hide-top' }
+    ].forEach(c => {
+      if (document.getElementById(c.id)) return;
+      const b = document.createElement('button');
+      b.id = c.id; b.className = 'panel-toggle-btn';
+      b.onclick = () => { document.body.classList.toggle(c.cls); setTimeout(syncArrows, 20); };
+      document.body.appendChild(b);
+    });
+    syncArrows();
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    initArrows();
+    window.addEventListener('resize', syncArrows);
+    setInterval(syncArrows, 350);
+  });
+})();
+</script>
+
+
+<canvas id="xmasSnowCanvas" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;"></canvas>
+<script>
+(function() {
+  const c = document.getElementById('xmasSnowCanvas');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  let w, h, flakes = [];
+
+  function resize() {
+    w = c.width = window.innerWidth;
+    h = c.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  for (let i = 0; i < 42; i++) {
+    flakes.push({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      r: 1 + Math.random() * 2.2,
+      vy: 0.25 + Math.random() * 0.45,
+      vx: (Math.random() - 0.5) * 0.25,
+      a: 0.12 + Math.random() * 0.22
+    });
+  }
+
+  function loop() {
+    ctx.clearRect(0, 0, w, h);
+    for (const f of flakes) {
+      f.y += f.vy;
+      f.x += f.vx + Math.sin(f.y * 0.015) * 0.15;
+      if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }
+      if (f.x > w + 5) f.x = -5;
+      if (f.x < -5) f.x = w + 5;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 255, 255, ${f.a})`;
+      ctx.fill();
+    }
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+</script>
+
+<style>
+.xmas-char-left,.xmas-char-right{position:absolute;bottom:4px;pointer-events:none;z-index:6}
+
+.xmas-char-right{right:16px;width:195px;height:195px}
+@media(max-width:1050px){.xmas-char-left,.xmas-char-right{transform:scale(.75);transform-origin:bottom}}
+</style>
+<script>
+(function(){
+  function placeCuteChars(){
+    ['xmasLeft','xmasRight'].forEach(id=>{const el=document.getElementById(id);if(el)el.remove();});
+    const stage=document.querySelector('.center-stage');
+    if(!stage)return;
+
+    
+
+    if(!document.getElementById('cuteSanta')){
+      const st=document.createElement('div');st.id='cuteSanta';st.className='xmas-char-right';
+      st.innerHTML='<svg viewBox="0 0 265 255" width="195" height="195">'
+        +'<ellipse cx="122" cy="232" rx="26" ry="11" transform="rotate(-10 122 232)" fill="#1c191a" stroke="#000" stroke-width="3"/>'
+        +'<ellipse cx="176" cy="232" rx="26" ry="11" transform="rotate(10 176 232)" fill="#1c191a" stroke="#000" stroke-width="3"/>'
+        +'<path d="M88,162 C68,175 72,202 92,204" fill="#d92b2b" stroke="#631414" stroke-width="3.5"/>'
+        +'<path d="M84,188 Q92,192 94,202 L82,204 Q76,196 84,188 Z" fill="#fff" stroke="#631414" stroke-width="3"/>'
+        +'<path d="M210,162 C230,175 226,202 206,204" fill="#d92b2b" stroke="#631414" stroke-width="3.5"/>'
+        +'<path d="M214,188 Q206,192 204,202 L216,204 Q222,196 214,188 Z" fill="#fff" stroke="#631414" stroke-width="3"/>'
+        +'<ellipse cx="149" cy="182" rx="64" ry="52" fill="#d92b2b" stroke="#631414" stroke-width="3.5"/>'
+        +'<path d="M86,184 Q149,202 212,184 L210,200 Q149,218 88,200 Z" fill="#1e1b1c"/>'
+        +'<rect x="135" y="187" width="28" height="22" rx="3" fill="none" stroke="#f5b82e" stroke-width="5"/>'
+        +'<line x1="149" y1="198" x2="158" y2="198" stroke="#f5b82e" stroke-width="4" stroke-linecap="round"/>'
+        +'<circle cx="94" cy="126" r="11" fill="#f7b267" stroke="#7a4419" stroke-width="3"/>'
+        +'<circle cx="204" cy="126" r="11" fill="#f7b267" stroke="#7a4419" stroke-width="3"/>'
+        +'<ellipse cx="149" cy="124" rx="52" ry="40" fill="#f9be7c" stroke="#7a4419" stroke-width="3.5"/>'
+        +'<ellipse cx="112" cy="134" rx="10" ry="6" fill="#f2846b" opacity=".7"/>'
+        +'<ellipse cx="186" cy="134" rx="10" ry="6" fill="#f2846b" opacity=".7"/>'
+        +'<circle cx="122" cy="120" r="7.5" fill="#1a1718"/><circle cx="120" cy="117.5" r="2.6" fill="#fff"/>'
+        +'<circle cx="176" cy="120" r="7.5" fill="#1a1718"/><circle cx="174" cy="117.5" r="2.6" fill="#fff"/>'
+        +'<ellipse cx="149" cy="131" rx="10" ry="8" fill="#f58a3e" stroke="#7a4419" stroke-width="3"/>'
+        +'<path d="M102,136 C92,142 94,158 108,160 C112,172 130,174 138,166 C145,175 155,175 162,166 C170,174 188,172 192,160 C206,158 208,142 198,136 C188,134 176,142 166,140 C156,136 142,136 132,140 C122,142 110,134 102,136 Z" fill="#fff" stroke="#8c7a7a" stroke-width="3.2" stroke-linejoin="round"/>'
+        +'<path d="M90,104 C98,42 135,18 148,14 C166,22 204,52 224,96 L208,104 C196,86 184,78 176,76 L198,104 Z" fill="#d92b2b" stroke="#631414" stroke-width="3.5" stroke-linejoin="round"/>'
+        +'<circle cx="226" cy="96" r="11" fill="#fff" stroke="#8c7a7a" stroke-width="3.2"/>'
+        +'<path d="M88,102 Q149,82 210,102 L207,118 Q149,98 91,118 Z" fill="#fff" stroke="#8c7a7a" stroke-width="3.5" stroke-linejoin="round"/>'
+        +'<g transform="translate(22,188)">'
+        +'<rect x="4" y="14" width="44" height="38" rx="4" fill="#38bdf8" stroke="#1e3a5f" stroke-width="3"/>'
+        +'<rect x="1" y="7" width="50" height="10" rx="3" fill="#60a5fa" stroke="#1e3a5f" stroke-width="3"/>'
+        +'<rect x="22" y="7" width="8" height="45" fill="#facc15"/><rect x="4" y="29" width="44" height="7" fill="#facc15"/>'
+        +'<path d="M26,7 C16,-4 8,3 26,7 C44,3 36,-4 26,7 Z" fill="#facc15" stroke="#854d0e" stroke-width="2"/>'
+        +'</g></svg>';
+      stage.appendChild(st);
+    }
+  }
+  window.addEventListener('DOMContentLoaded',()=>{placeCuteChars();setInterval(placeCuteChars,1000);});
+})();
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script>
+(function() {
+  let swapFromIdx = -1;
+
+  function swapRolesDirectly(fromIdx, toIdx) {
+    if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0) return;
+    const sb = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Сохранить файл'));
+    const lb = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Загрузить файл'));
+    if (!sb || !lb) return;
+
+    const prevCreate = URL.createObjectURL;
+    const prevClick = HTMLInputElement.prototype.click;
+
+    URL.createObjectURL = function(blob) {
+      URL.createObjectURL = prevCreate;
+      if (blob instanceof Blob) {
+        blob.text().then(txt => {
+          try {
+            const d = JSON.parse(txt);
+            const ts = Array.isArray(d.tabs) ? d.tabs : Array.isArray(d.builds) ? d.builds : Array.isArray(d) ? d : (d.roles ? [d] : []);
+            const activeName = document.querySelector('.build-tab.active')?.textContent?.trim();
+            const t = ts.find(x => (x.name || x.title) === activeName) || ts.find(x => x.id === (d.activeTabId || d.currentTabId)) || ts[0];
+            if (!t || !Array.isArray(t.roles) || fromIdx >= t.roles.length || toIdx >= t.roles.length) return;
+
+            // Меняем выбранные роли местами
+            const temp = t.roles[fromIdx];
+            t.roles[fromIdx] = t.roles[toIdx];
+            t.roles[toIdx] = temp;
+
+            const file = new File([JSON.stringify(d)], 'comp.json', { type: 'application/json' });
+            HTMLInputElement.prototype.click = function() {
+              HTMLInputElement.prototype.click = prevClick;
+              if (this.type === 'file') {
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                this.files = dt.files;
+                this.dispatchEvent(new Event('change', { bubbles: true }));
+                return;
+              }
+              return prevClick.apply(this, arguments);
+            };
+            lb.click();
+          } catch (e) {}
+        });
+      }
+      return 'javascript:void(0)';
+    };
+
+    sb.click();
+  }
+
+  setInterval(() => {
+    const locked = document.body.classList.contains('view-locked');
+    const items = Array.from(document.querySelectorAll('.roles-list .role-item'));
+    items.forEach((el, idx) => {
+      el.dataset.swapIdx = idx;
+      el.draggable = !locked;
+      if (el.dataset.swapBound) return;
+      el.dataset.swapBound = '1';
+
+      el.addEventListener('dragstart', e => {
+        if (document.body.classList.contains('view-locked')) { e.preventDefault(); return; }
+        swapFromIdx = parseInt(el.dataset.swapIdx, 10);
+        el.style.opacity = '0.45';
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', String(swapFromIdx));
+      });
+
+      el.addEventListener('dragend', () => {
+        el.style.opacity = '';
+        document.querySelectorAll('.roles-list .role-item').forEach(x => x.style.borderTop = '');
+        swapFromIdx = -1;
+      });
+
+      el.addEventListener('dragover', e => {
+        if (swapFromIdx === -1) return;
+        e.preventDefault();
+        el.style.borderTop = '2px solid #c98aff';
+      });
+
+      el.addEventListener('dragleave', () => {
+        el.style.borderTop = '';
+      });
+
+      el.addEventListener('drop', e => {
+        e.preventDefault();
+        el.style.borderTop = '';
+        const toIdx = parseInt(el.dataset.swapIdx, 10);
+        if (swapFromIdx !== -1 && toIdx !== swapFromIdx) {
+          swapRolesDirectly(swapFromIdx, toIdx);
+        }
+        swapFromIdx = -1;
+      });
+    });
+  }, 400);
+})();
+</script>
+
+
+
+
+
+<style>#musicCtrlBox, #musicToggleBtn, #musicVolSlider { display: none !important; }</style>
+<script>setInterval(() => { const b = document.getElementById('musicCtrlBox'); if (b) b.remove(); }, 200);</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<style>
+/* 1. Дышащее аметистовое свечение куклы 3x3 */
+@keyframes dollPulse {
+  0%, 100% { box-shadow: 0 12px 35px rgba(0,0,0,0.6), 0 0 22px rgba(107, 16, 178, 0.22), inset 0 0 20px rgba(107, 16, 178, 0.14); }
+  50% { box-shadow: 0 14px 42px rgba(0,0,0,0.65), 0 0 36px rgba(168, 85, 247, 0.38), inset 0 0 28px rgba(168, 85, 247, 0.22); }
+}
+.doll-grid {
+  animation: dollPulse 4.5s infinite ease-in-out !important;
+  transition: transform 0.25s ease !important;
+}
+
+/* 2. Плавная анимация слотов экипировки и скиллов */
+.slot-box, .swap-box, .skill-choice-icon, .skill-gear-thumb {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease !important;
+}
+.slot-box:hover, .swap-box:hover {
+  transform: translateY(-2px) scale(1.03);
+  border-color: #c084fc !important;
+  box-shadow: 0 6px 16px rgba(107, 16, 178, 0.45), inset 0 0 12px rgba(192, 132, 252, 0.25) !important;
+}
+.slot-box:has(img) {
+  border-color: #4c2875 !important;
+  background: radial-gradient(circle at center, rgba(107, 16, 178, 0.18) 0%, #0a080f 80%) !important;
+}
+.skill-choice-icon:hover, .skill-gear-thumb:hover {
+  transform: scale(1.08);
+  border-color: #c98aff !important;
+  box-shadow: 0 0 12px rgba(168, 85, 247, 0.5) !important;
+}
+
+/* 3. Световой блик (shimmer) на главных фиолетовых кнопках */
+@keyframes btnShimmer {
+  0% { left: -120%; }
+  35%, 100% { left: 140%; }
+}
+button.primary, #finalShortShareBtn, .cat-save-btn, .cat-tab-btn {
+  position: relative !important;
+  overflow: hidden !important;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease !important;
+}
+button.primary:hover, #finalShortShareBtn:hover, .cat-save-btn:hover, .cat-tab-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(139, 44, 217, 0.55) !important;
+}
+#finalShortShareBtn::after, .cat-tab-btn::after {
+  content: "";
+  position: absolute; top: 0; left: -120%; width: 60%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
+  transform: skewX(-22deg);
+  animation: btnShimmer 4.5s infinite ease-in-out;
+  pointer-events: none;
+}
+
+/* 4. Плавный выезд карточек ролей слева и вкладок */
+.roles-list .role-item {
+  border-left-width: 3px !important; border-left-style: solid !important; transition: transform 0.18s ease, box-shadow 0.2s ease !important;
+}
+.roles-list .role-item:hover {
+  transform: translateX(3px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.roles-list .role-item.active {
+  transform: translateX(4px);
+  box-shadow: 0 4px 18px rgba(107, 16, 178, 0.35);
+}
+.build-tab {
+  transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease !important;
+}
+.build-tab:hover { transform: translateY(-1px); }
+
+/* 5. Подсветка цены сета при наведении */
+.set-price-bar {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+.set-price-bar:hover {
+  border-color: #6b10b2 !important;
+  box-shadow: 0 6px 22px rgba(107, 16, 178, 0.35) !important;
+}
+</style>
+<script>
+(function() {
+  // Автоматическая цветовая полоска у роли по ключевым словам в её названии (без лишних кнопок)
+  
+})();
+</script>
+
+
+<style>
+.roles-list .role-item.tint-default { border-left-color: #6b10b2 !important; }
+.roles-list .role-item.tint-caller  { border-left-color: #f5b82e !important; }
+.roles-list .role-item.tint-tank    { border-left-color: #38bdf8 !important; }
+.roles-list .role-item.tint-healer  { border-left-color: #34d399 !important; }
+.roles-list .role-item.tint-support { border-left-color: #d8b4fe !important; }
+.roles-list .role-item.tint-dps     { border-left-color: #f87171 !important; }
+</style>
+<script>
+(function() {
+  function applyStaticClasses() {
+    document.querySelectorAll('.roles-list .role-item').forEach(el => {
+      const raw = el.querySelector('.role-name')?.textContent || '';
+      const txt = raw.toLowerCase();
+      let cls = 'tint-default';
+
+      if (raw.includes('🔴')) cls = 'tint-dps';
+      else if (raw.includes('🟣')) cls = 'tint-support';
+      else if (raw.includes('🟢')) cls = 'tint-healer';
+      else if (raw.includes('🔵')) cls = 'tint-tank';
+      else if (/коллер|caller|рл|rl/.test(txt)) cls = 'tint-caller';
+      else if (/танк|tank|длань|булава|молот|хранитель/.test(txt)) cls = 'tint-tank';
+      else if (/хил|heal|друид|прист|свящ|озарен|падш/.test(txt)) cls = 'tint-healer';
+      else if (/сап|sup|локус|аркан|энигм|бард|корн|проклят/.test(txt)) cls = 'tint-support';
+      else if (/дд|dps|светоч|луна|меч|топор|арбалет|лук|огонь|лед|лёд/.test(txt)) cls = 'tint-dps';
+
+      if (!el.classList.contains(cls)) {
+        el.classList.remove('tint-default', 'tint-caller', 'tint-tank', 'tint-healer', 'tint-support', 'tint-dps');
+        el.classList.add(cls);
       }
     });
   }
 
+  // Перехватываем изменение DOM до отрисовки кадра браузером
+  const obs = new MutationObserver(applyStaticClasses);
+  window.addEventListener('DOMContentLoaded', () => {
+    applyStaticClasses();
+    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+})();
+</script>
+
+
+<style>
+body:not(.view-locked) #viewLockBanner { display: none !important; }
+body.view-locked #viewLockBanner { display: inline-flex !important; animation: none !important; transition: none !important; }
+</style>
+
+
+
+<style>
+  body.view-locked .slot-box,
+  body.view-locked .skill-choice-icon,
+  body.view-locked .skill-gear-thumb,
+  body.view-locked .swap-box,
+  body.view-locked .role-btns,
+  body.view-locked .tab-rename,
+  body.view-locked .quick-panel,
+  body.view-locked .sidebar-head button,
+  body.view-locked .build-tab-tools,
+  body.view-locked #catSave { pointer-events: none !important; }
+  body.view-locked .slot-clear { display: none !important; }
+  body.view-locked input:not(#catQ),
+  body.view-locked textarea,
+  body.view-locked select:not(.tsel):not(.psel) { pointer-events: none !important; opacity: 0.9; }
+</style>
+
+
+
+<script>
+(function() {
+  if (!location.hash.startsWith('#p=')) return;
+
+  function setupOnce() {
+    if (document.getElementById('singleLockBox') || window.__unlocked) return;
+    const header = document.querySelector('header .brand') || document.querySelector('header');
+    if (!header) return;
+
+    document.body.classList.add('view-locked');
+    document.querySelectorAll('.build-tabs .build-tab').forEach(b => {
+      if (b.textContent.trim() === '+' || b.textContent.includes('Добавить')) b.style.display = 'none';
+    });
+
+    const box = document.createElement('div');
+    box.id = 'singleLockBox';
+    box.style.cssText = 'display:inline-flex;align-items:center;gap:6px;background:#231236;border:1px solid #6b10b2;color:#e3b8ff;padding:4px 9px;border-radius:4px;font-size:11px;font-weight:700;margin-left:10px;z-index:999;pointer-events:auto!important;';
+    box.innerHTML = '🔒 Режим просмотра <button id="singleUnlockBtn" type="button" style="background:#6b10b2;color:#fff;border:0;padding:3px 7px;font-size:10px;border-radius:3px;cursor:pointer;pointer-events:auto!important;">✏️ Разблокировать</button>';
+    header.appendChild(box);
+
+    document.getElementById('singleUnlockBtn').onclick = () => {
+      window.__unlocked = true;
+      document.body.classList.remove('view-locked');
+      box.remove();
+      document.querySelectorAll('.build-tabs .build-tab').forEach(b => b.style.display = '');
+    };
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupOnce);
+  } else {
+    setupOnce();
+  }
+})();
+</script>
+
+
+<style>
+/* 1. Матовое стекло (Glassmorphism) и верхняя световая кромка на панелях */
+.sidebar, .right-panel, .set-price-bar, .skills-group, .swaps-box, .guide-box {
+  background: rgba(18, 14, 28, 0.78) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border-top: 1px solid rgba(192, 132, 252, 0.22) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* 2. Энергетическая схема (линии-связки) за куклой 3x3 */
+.doll-grid {
+  background-image:
+    radial-gradient(circle at 50% 45%, rgba(139, 44, 217, 0.16) 0%, transparent 68%),
+    linear-gradient(to right, transparent calc(50% - 0.5px), rgba(168, 85, 247, 0.14) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(38% - 0.5px), rgba(168, 85, 247, 0.14) 38%, transparent calc(38% + 0.5px)) !important;
+}
+
+/* 3. Рамки слотов под цвет зачарования Albion (.1 зелёный, .2 синий, .3 фиолетовый, .4 золотой) */
+.slot-box.ench-1, .swap-box.ench-1 {
+  border-color: #22c55e !important;
+  box-shadow: 0 0 14px rgba(34, 197, 94, 0.32), inset 0 0 10px rgba(34, 197, 94, 0.18) !important;
+}
+.slot-box.ench-2, .swap-box.ench-2 {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.35), inset 0 0 10px rgba(56, 189, 248, 0.2) !important;
+}
+.slot-box.ench-3, .swap-box.ench-3 {
+  border-color: #c084fc !important;
+  box-shadow: 0 0 15px rgba(192, 132, 252, 0.4), inset 0 0 10px rgba(192, 132, 252, 0.22) !important;
+}
+.slot-box.ench-4, .swap-box.ench-4 {
+  border-color: #fbbf24 !important;
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.45), inset 0 0 12px rgba(251, 191, 36, 0.25) !important;
+}
+
+/* 4. Плавное свечение фонарика за курсором на центральной сцене */
+#cursorGlow {
+  position: fixed;
+  width: 380px;
+  height: 380px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(139, 44, 217, 0.14) 0%, transparent 70%);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  z-index: 0;
+  transition: opacity 0.3s ease;
+}
+</style>
+<script>
+(function() {
+  // Фонарик за курсором
+  window.addEventListener('DOMContentLoaded', () => {
+    if (!document.getElementById('cursorGlow')) {
+      const glow = document.createElement('div');
+      glow.id = 'cursorGlow';
+      document.body.prepend(glow);
+      window.addEventListener('mousemove', (e) => {
+        glow.style.left = e.clientX + 'px';
+        glow.style.top = e.clientY + 'px';
+      }, { passive: true });
+    }
+  });
+
+  // Автоматическая подсветка рамок слотов по бейджу зачарования (.1 / .2 / .3 / .4)
+  function syncEnchantBorders() {
+    document.querySelectorAll('.slot-box, .swap-box').forEach(box => {
+      const txt = box.textContent || '';
+      box.classList.remove('ench-1', 'ench-2', 'ench-3', 'ench-4');
+      if (/\.4|@4/.test(txt)) box.classList.add('ench-4');
+      else if (/\.3|@3/.test(txt)) box.classList.add('ench-3');
+      else if (/\.2|@2/.test(txt)) box.classList.add('ench-2');
+      else if (/\.1|@1/.test(txt)) box.classList.add('ench-1');
+    });
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    syncEnchantBorders();
+    new MutationObserver(syncEnchantBorders).observe(document.body, { childList: true, subtree: true });
+  });
+})();
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script>
+(function() {
+  document.addEventListener('keydown', function(e) {
+    const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+
+    const items = Array.from(document.querySelectorAll('.roles-list .role-item'));
+    if (items.length < 2) return;
+    const cur = items.findIndex(el => el.classList.contains('active'));
+    if (cur === -1) return;
+
+    e.preventDefault();
+    const next = e.key === 'ArrowDown' ? (cur + 1) % items.length : (cur - 1 + items.length) % items.length;
+    items[next].click();
+    items[next].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+
+  function getEmoji(name) {
+    const t = name.toLowerCase();
+    if (/^[🔴🟣🟢🔵🟡]/.test(name.trim())) return '';
+    if (/коллер|caller|рл|rl/.test(t)) return '🟡 ';
+    if (/танк|tank|длань|булава|молот|хранитель/.test(t)) return '🔵 ';
+    if (/хил|heal|друид|прист|свящ|озарен|падш/.test(t)) return '🟢 ';
+    if (/сап|sup|локус|аркан|энигм|бард|корн|проклят/.test(t)) return '🟣 ';
+    return '🔴 ';
+  }
+
+  function addDiscordBtn() {
+    if (document.getElementById('discordRosterBtn')) return;
+    const saveBtn = Array.from(document.querySelectorAll('header button')).find(b => b.textContent.includes('Сохранить файл'));
+    if (!saveBtn || !saveBtn.parentElement) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'discordRosterBtn';
+    btn.type = 'button';
+    btn.className = 'hdr-discord-btn';
+    btn.textContent = 'Discord';
+    btn.onclick = function() {
+      const title = (document.querySelector('.build-tab.active')?.textContent || 'Сбор рейда').trim();
+      const lines = ['**' + title + '**', ''];
+      document.querySelectorAll('.roles-list > *').forEach(node => {
+        if (node.classList.contains('party-header') || node.textContent.trim().startsWith('ПАТИ')) {
+          lines.push('**' + node.textContent.trim() + '**');
+        } else if (node.classList.contains('role-item')) {
+          const r = node.querySelector('.role-name')?.textContent?.trim();
+          if (r) lines.push(getEmoji(r) + r + ' — ');
+        }
+      });
+      navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        btn.textContent = 'Скопировано';
+        setTimeout(() => { btn.textContent = 'Discord'; }, 1500);
+      });
+    };
+    saveBtn.parentElement.insertBefore(btn, saveBtn);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addDiscordBtn);
+  else addDiscordBtn();
+})();
+</script>
+
+
+<script>
+(function() {
   async function snapBuild(btn) {
     const old = btn.textContent;
     btn.textContent = '...';
@@ -626,26 +2528,16 @@ body.hide-top .sidebar {
       ctx.font = 'bold 16px Tahoma, Arial, sans-serif';
       ctx.fillText(title, 18, 30);
 
-      const cols =;
-      const rows =;
-      const pos = [];
-      for (let r = 0; r < 3; r++) {
-        for (let col = 0; col < 3; col++) {
-          pos.push({ x: cols[col], y: rows[r] });
-        }
-      }
-      pos.push({ x: 98, y: 282 });
-
+      const pos = [,,[176,48],,[98,126],[176,126],,[98,204],[176,204],[98,282]];
       slots.slice(0, 10).forEach((s, i) => {
-        const p = pos.at(i);
-        if (!p) return;
+        const [x, y] = pos[i];
         ctx.fillStyle = '#1b142b';
-        ctx.fillRect(p.x, p.y, 68, 68);
+        ctx.fillRect(x, y, 68, 68);
         ctx.strokeStyle = '#4c2875';
-        ctx.strokeRect(p.x, p.y, 68, 68);
+        ctx.strokeRect(x, y, 68, 68);
         const img = s.querySelector('img');
         if (img && img.complete && img.naturalWidth > 0) {
-          try { ctx.drawImage(img, p.x + 3, p.y + 3, 62, 62); } catch (e) {}
+          try { ctx.drawImage(img, x + 3, y + 3, 62, 62); } catch (e) {}
         }
       });
 
@@ -661,7 +2553,6 @@ body.hide-top .sidebar {
       });
 
       c.toBlob(async (blob) => {
-        if (!blob) throw new Error('no blob');
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
         btn.textContent = 'Скопировано';
         setTimeout(() => { btn.textContent = old; }, 1600);
@@ -672,22 +2563,20 @@ body.hide-top .sidebar {
     }
   }
 
-  function mountAll() {
-    hideSetupInput();
+  function mountSnapBtn() {
     const sel = document.querySelector('.center-stage select');
-    if (sel && sel.parentElement && !document.getElementById('snapBuildBtn')) {
-      const btn = document.createElement('button');
-      btn.id = 'snapBuildBtn';
-      btn.type = 'button';
-      btn.className = 'snap-build-btn';
-      btn.textContent = 'Скрин';
-      btn.onclick = () => snapBuild(btn);
-      sel.parentElement.appendChild(btn);
-    }
+    if (!sel || !sel.parentElement || document.getElementById('snapBuildBtn')) return;
+    const btn = document.createElement('button');
+    btn.id = 'snapBuildBtn';
+    btn.type = 'button';
+    btn.className = 'snap-build-btn';
+    btn.textContent = 'Скрин';
+    btn.onclick = () => snapBuild(btn);
+    sel.parentElement.appendChild(btn);
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountAll);
-  else mountAll();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountSnapBtn);
+  else mountSnapBtn();
 })();
 </script>
 
