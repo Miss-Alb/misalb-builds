@@ -566,6 +566,28 @@ body.hide-top .sidebar {
 .hdr-discord-btn:hover { background: #6b10b2 !important; border-color: #c98aff !important; }
 </style>
 
+
+<style>
+.build-tab.active {
+  border-bottom: 2px solid #c98aff !important;
+  box-shadow: 0 4px 14px rgba(168, 85, 247, 0.35) !important;
+}
+.snap-build-btn {
+  background: rgba(107, 16, 178, 0.25) !important;
+  border: 1px solid rgba(192, 132, 252, 0.38) !important;
+  color: #e3b8ff !important;
+  border-radius: 6px !important;
+  padding: 4px 8px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  margin-left: 6px !important;
+  white-space: nowrap !important;
+  transition: background 0.2s !important;
+}
+.snap-build-btn:hover { background: #6b10b2 !important; color: #fff !important; }
+</style>
+
 </head>
 <body>
 
@@ -2478,6 +2500,83 @@ body.view-locked #viewLockBanner { display: inline-flex !important; animation: n
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addDiscordBtn);
   else addDiscordBtn();
+})();
+</script>
+
+
+<script>
+(function() {
+  async function snapBuild(btn) {
+    const old = btn.textContent;
+    btn.textContent = '...';
+    try {
+      const title = document.querySelector('.center-stage input')?.value?.trim() || 'Билд';
+      const slots = Array.from(document.querySelectorAll('.doll-grid .slot-box'));
+      const skills = Array.from(document.querySelectorAll('.right-panel .skill-choice-icon img'));
+
+      const c = document.createElement('canvas');
+      c.width = 450; c.height = 360;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = '#110c1c';
+      ctx.fillRect(0, 0, 450, 360);
+      ctx.strokeStyle = '#6b10b2';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(1, 1, 448, 358);
+
+      ctx.fillStyle = '#e3b8ff';
+      ctx.font = 'bold 16px Tahoma, Arial, sans-serif';
+      ctx.fillText(title, 18, 30);
+
+      const pos = [,,[176,48],,[98,126],[176,126],,[98,204],[176,204],[98,282]];
+      slots.slice(0, 10).forEach((s, i) => {
+        const [x, y] = pos[i];
+        ctx.fillStyle = '#1b142b';
+        ctx.fillRect(x, y, 68, 68);
+        ctx.strokeStyle = '#4c2875';
+        ctx.strokeRect(x, y, 68, 68);
+        const img = s.querySelector('img');
+        if (img && img.complete && img.naturalWidth > 0) {
+          try { ctx.drawImage(img, x + 3, y + 3, 62, 62); } catch (e) {}
+        }
+      });
+
+      ctx.fillStyle = '#9d8bb8';
+      ctx.font = 'bold 11px Tahoma, Arial, sans-serif';
+      ctx.fillText('СКИЛЛЫ', 274, 60);
+      skills.slice(0, 10).forEach((img, idx) => {
+        const sx = 274 + (idx % 3) * 52;
+        const sy = 74 + Math.floor(idx / 3) * 52;
+        if (img.complete && img.naturalWidth > 0) {
+          try { ctx.drawImage(img, sx, sy, 44, 44); } catch (e) {}
+        }
+      });
+
+      c.toBlob(async (blob) => {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        btn.textContent = 'Скопировано';
+        setTimeout(() => { btn.textContent = old; }, 1600);
+      }, 'image/png');
+    } catch (e) {
+      btn.textContent = 'Ошибка';
+      setTimeout(() => { btn.textContent = old; }, 1600);
+    }
+  }
+
+  function mountSnapBtn() {
+    const sel = document.querySelector('.center-stage select');
+    if (!sel || !sel.parentElement || document.getElementById('snapBuildBtn')) return;
+    const btn = document.createElement('button');
+    btn.id = 'snapBuildBtn';
+    btn.type = 'button';
+    btn.className = 'snap-build-btn';
+    btn.textContent = 'Скрин';
+    btn.onclick = () => snapBuild(btn);
+    sel.parentElement.appendChild(btn);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountSnapBtn);
+  else mountSnapBtn();
 })();
 </script>
 
