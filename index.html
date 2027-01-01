@@ -2094,6 +2094,111 @@ setInterval(() => {
 
 
 
+
+<style>
+/* 1. Дышащее аметистовое свечение куклы 3x3 */
+@keyframes dollPulse {
+  0%, 100% { box-shadow: 0 12px 35px rgba(0,0,0,0.6), 0 0 22px rgba(107, 16, 178, 0.22), inset 0 0 20px rgba(107, 16, 178, 0.14); }
+  50% { box-shadow: 0 14px 42px rgba(0,0,0,0.65), 0 0 36px rgba(168, 85, 247, 0.38), inset 0 0 28px rgba(168, 85, 247, 0.22); }
+}
+.doll-grid {
+  animation: dollPulse 4.5s infinite ease-in-out !important;
+  transition: transform 0.25s ease !important;
+}
+
+/* 2. Плавная анимация слотов экипировки и скиллов */
+.slot-box, .swap-box, .skill-choice-icon, .skill-gear-thumb {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease !important;
+}
+.slot-box:hover, .swap-box:hover {
+  transform: translateY(-2px) scale(1.03);
+  border-color: #c084fc !important;
+  box-shadow: 0 6px 16px rgba(107, 16, 178, 0.45), inset 0 0 12px rgba(192, 132, 252, 0.25) !important;
+}
+.slot-box:has(img) {
+  border-color: #4c2875 !important;
+  background: radial-gradient(circle at center, rgba(107, 16, 178, 0.18) 0%, #0a080f 80%) !important;
+}
+.skill-choice-icon:hover, .skill-gear-thumb:hover {
+  transform: scale(1.08);
+  border-color: #c98aff !important;
+  box-shadow: 0 0 12px rgba(168, 85, 247, 0.5) !important;
+}
+
+/* 3. Световой блик (shimmer) на главных фиолетовых кнопках */
+@keyframes btnShimmer {
+  0% { left: -120%; }
+  35%, 100% { left: 140%; }
+}
+button.primary, #finalShortShareBtn, .cat-save-btn, .cat-tab-btn {
+  position: relative !important;
+  overflow: hidden !important;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease !important;
+}
+button.primary:hover, #finalShortShareBtn:hover, .cat-save-btn:hover, .cat-tab-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(139, 44, 217, 0.55) !important;
+}
+#finalShortShareBtn::after, .cat-tab-btn::after {
+  content: "";
+  position: absolute; top: 0; left: -120%; width: 60%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
+  transform: skewX(-22deg);
+  animation: btnShimmer 4.5s infinite ease-in-out;
+  pointer-events: none;
+}
+
+/* 4. Плавный выезд карточек ролей слева и вкладок */
+.roles-list .role-item {
+  border-left: 3px solid #3a2d52 !important;
+  transition: transform 0.18s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+.roles-list .role-item:hover {
+  transform: translateX(3px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.roles-list .role-item.active {
+  transform: translateX(4px);
+  box-shadow: 0 4px 18px rgba(107, 16, 178, 0.35);
+}
+.build-tab {
+  transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease !important;
+}
+.build-tab:hover { transform: translateY(-1px); }
+
+/* 5. Подсветка цены сета при наведении */
+.set-price-bar {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+.set-price-bar:hover {
+  border-color: #6b10b2 !important;
+  box-shadow: 0 6px 22px rgba(107, 16, 178, 0.35) !important;
+}
+</style>
+<script>
+(function() {
+  // Автоматическая цветовая полоска у роли по ключевым словам в её названии (без лишних кнопок)
+  function autoTintRoles() {
+    document.querySelectorAll('.roles-list .role-item').forEach(el => {
+      const txt = (el.querySelector('.role-name')?.textContent || '').toLowerCase();
+      let col = '#6b10b2'; // по умолчанию фиолетовый
+      if (/коллер|caller|рл|rl/.test(txt)) col = '#f5b82e'; // золотой
+      else if (/танк|tank|длань|булава|молот|хранитель/.test(txt)) col = '#38bdf8'; // синий
+      else if (/хил|heal|друид|прист|свящ|озарен|падш/.test(txt)) col = '#34d399'; // зелёный
+      else if (/сап|sup|локус|аркан|энигм|бард|корн|проклят/.test(txt)) col = '#c084fc'; // неон-фиолетовый
+      else if (/дд|dps|светоч|луна|меч|топор|арбалет|лук|огонь|лед|лёд/.test(txt)) col = '#f87171'; // красный
+
+      el.style.setProperty('border-left-color', col, 'important');
+    });
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    autoTintRoles();
+    setInterval(autoTintRoles, 600);
+  });
+})();
+</script>
+
 </body>
 
 </html>
