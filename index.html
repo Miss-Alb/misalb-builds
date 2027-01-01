@@ -2230,6 +2230,90 @@ body.view-locked #viewLockBanner { display: inline-flex !important; animation: n
 })();
 </script>
 
+
+<style>
+/* 1. Матовое стекло (Glassmorphism) и верхняя световая кромка на панелях */
+.sidebar, .right-panel, .set-price-bar, .skills-group, .swaps-box, .guide-box {
+  background: rgba(18, 14, 28, 0.78) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border-top: 1px solid rgba(192, 132, 252, 0.22) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* 2. Энергетическая схема (линии-связки) за куклой 3x3 */
+.doll-grid {
+  background-image:
+    radial-gradient(circle at 50% 45%, rgba(139, 44, 217, 0.16) 0%, transparent 68%),
+    linear-gradient(to right, transparent calc(50% - 0.5px), rgba(168, 85, 247, 0.14) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(38% - 0.5px), rgba(168, 85, 247, 0.14) 38%, transparent calc(38% + 0.5px)) !important;
+}
+
+/* 3. Рамки слотов под цвет зачарования Albion (.1 зелёный, .2 синий, .3 фиолетовый, .4 золотой) */
+.slot-box.ench-1, .swap-box.ench-1 {
+  border-color: #22c55e !important;
+  box-shadow: 0 0 14px rgba(34, 197, 94, 0.32), inset 0 0 10px rgba(34, 197, 94, 0.18) !important;
+}
+.slot-box.ench-2, .swap-box.ench-2 {
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.35), inset 0 0 10px rgba(56, 189, 248, 0.2) !important;
+}
+.slot-box.ench-3, .swap-box.ench-3 {
+  border-color: #c084fc !important;
+  box-shadow: 0 0 15px rgba(192, 132, 252, 0.4), inset 0 0 10px rgba(192, 132, 252, 0.22) !important;
+}
+.slot-box.ench-4, .swap-box.ench-4 {
+  border-color: #fbbf24 !important;
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.45), inset 0 0 12px rgba(251, 191, 36, 0.25) !important;
+}
+
+/* 4. Плавное свечение фонарика за курсором на центральной сцене */
+#cursorGlow {
+  position: fixed;
+  width: 380px;
+  height: 380px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(139, 44, 217, 0.14) 0%, transparent 70%);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  z-index: 0;
+  transition: opacity 0.3s ease;
+}
+</style>
+<script>
+(function() {
+  // Фонарик за курсором
+  window.addEventListener('DOMContentLoaded', () => {
+    if (!document.getElementById('cursorGlow')) {
+      const glow = document.createElement('div');
+      glow.id = 'cursorGlow';
+      document.body.prepend(glow);
+      window.addEventListener('mousemove', (e) => {
+        glow.style.left = e.clientX + 'px';
+        glow.style.top = e.clientY + 'px';
+      }, { passive: true });
+    }
+  });
+
+  // Автоматическая подсветка рамок слотов по бейджу зачарования (.1 / .2 / .3 / .4)
+  function syncEnchantBorders() {
+    document.querySelectorAll('.slot-box, .swap-box').forEach(box => {
+      const txt = box.textContent || '';
+      box.classList.remove('ench-1', 'ench-2', 'ench-3', 'ench-4');
+      if (/\.4|@4/.test(txt)) box.classList.add('ench-4');
+      else if (/\.3|@3/.test(txt)) box.classList.add('ench-3');
+      else if (/\.2|@2/.test(txt)) box.classList.add('ench-2');
+      else if (/\.1|@1/.test(txt)) box.classList.add('ench-1');
+    });
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    syncEnchantBorders();
+    new MutationObserver(syncEnchantBorders).observe(document.body, { childList: true, subtree: true });
+  });
+})();
+</script>
+
 </body>
 
 </html>
