@@ -596,6 +596,36 @@ body.hide-top .sidebar {
 }
 </style>
 
+
+<style>
+/* 1. Подсветка мини-иконки оружия в цвет роли в левом списке */
+.role-item.tint-tank .role-mini-icon    { border-color: #38bdf8 !important; box-shadow: 0 0 10px rgba(56, 189, 248, 0.3) !important; }
+.role-item.tint-healer .role-mini-icon  { border-color: #34d399 !important; box-shadow: 0 0 10px rgba(52, 211, 153, 0.3) !important; }
+.role-item.tint-support .role-mini-icon { border-color: #d8b4fe !important; box-shadow: 0 0 10px rgba(216, 180, 254, 0.3) !important; }
+.role-item.tint-dps .role-mini-icon     { border-color: #f87171 !important; box-shadow: 0 0 10px rgba(248, 113, 113, 0.3) !important; }
+.role-item.tint-caller .role-mini-icon  { border-color: #f5b82e !important; box-shadow: 0 0 10px rgba(245, 184, 46, 0.35) !important; }
+
+/* 2. Плавное появление иконок экипировки и скиллов при переключении ролей */
+@keyframes itemPop {
+  from { opacity: 0.3; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+.slot-box img, .skill-choice-icon img, .skill-gear-thumb img, .swap-box img {
+  animation: itemPop 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 3. Глубокая виньетка центральной сцены и неоновый акцент на разделителях */
+.center-stage {
+  box-shadow: inset 0 0 90px rgba(5, 3, 10, 0.85) !important;
+}
+.sidebar {
+  border-right: 1px solid rgba(139, 44, 217, 0.28) !important;
+}
+.right-panel {
+  border-left: 1px solid rgba(139, 44, 217, 0.28) !important;
+}
+</style>
+
 </head>
 <body>
 
