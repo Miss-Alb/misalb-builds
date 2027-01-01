@@ -2218,6 +2218,31 @@ button.primary:hover, #finalShortShareBtn:hover, .cat-save-btn:hover, .cat-tab-b
 })();
 </script>
 
+
+<style>
+body:not(.view-locked) #viewLockBanner { display: none !important; }
+body.view-locked #viewLockBanner { display: inline-flex !important; animation: none !important; transition: none !important; }
+</style>
+<script>
+(function() {
+  if (location.hash.startsWith('#p=')) {
+    document.body.classList.add('view-locked');
+  }
+  document.addEventListener('click', function(e) {
+    if (e.target && e.target.id === 'unlockEditBtn') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      window.manualUnlocked = true;
+      sessionStorage.removeItem('is_shared_view');
+      document.body.classList.remove('view-locked');
+      const b = document.getElementById('viewLockBanner');
+      if (b) b.style.display = 'none';
+      document.querySelectorAll('.build-tabs .build-tab').forEach(t => t.style.display = '');
+    }
+  }, true);
+})();
+</script>
+
 </body>
 
 </html>
