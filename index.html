@@ -1220,7 +1220,14 @@ function renderRight() {
     row.appendChild(skills); spellsGrid.appendChild(row);
   });
   const swapsGrid = document.getElementById('swapsGrid'); swapsGrid.innerHTML = '';
-  for (let i = 0; i < 6; i++) {
+  if (!Array.isArray(role.swaps)) role.swaps = [null, null, null, null, null, null];
+  while (role.swaps.length > 6 && !role.swaps[role.swaps.length - 1] && !role.swaps[role.swaps.length - 2]) {
+    role.swaps.pop();
+  }
+  if (role.swaps.length >= 6 && role.swaps.every(Boolean)) {
+    role.swaps.push(null);
+  }
+  for (let i = 0; i < role.swaps.length; i++) {
     const sw = role.swaps[i]; const box = document.createElement('div');
     box.className = 'swap-box' + (sw ? ' filled' : '');
     if (sw) {
@@ -1349,7 +1356,12 @@ function clearSlot(key) {
 }
 function clearSwap(idx) {
   const role = getActiveRole();
+  if (!Array.isArray(role.swaps)) return;
   role.swaps[idx] = null;
+  if (idx >= 6) role.swaps.splice(idx, 1);
+  while (role.swaps.length > 6 && !role.swaps[role.swaps.length - 1] && !role.swaps[role.swaps.length - 2]) {
+    role.swaps.pop();
+  }
   renderRight();
 }
 
