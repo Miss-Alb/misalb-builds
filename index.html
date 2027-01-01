@@ -519,6 +519,53 @@ body.hide-top .sidebar {
 }
 </style>
 
+
+<style>
+* { scrollbar-width: thin; scrollbar-color: #6b10b2 #0f0c15; }
+*::-webkit-scrollbar { width: 6px; height: 6px; }
+*::-webkit-scrollbar-track { background: #0f0c15; }
+*::-webkit-scrollbar-thumb { background: #4a236b; border-radius: 4px; }
+*::-webkit-scrollbar-thumb:hover { background: #6b10b2; }
+
+@keyframes modalPopIn {
+  from { opacity: 0; transform: scale(0.95) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.modal-card, .picker-card {
+  background: rgba(18, 14, 28, 0.92) !important;
+  backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(192, 132, 252, 0.35) !important;
+  animation: modalPopIn 0.2s ease !important;
+}
+
+.right-panel textarea {
+  background: linear-gradient(180deg, rgba(14, 11, 22, 0.9) 0%, rgba(22, 16, 36, 0.9) 100%) !important;
+  border: 1px solid rgba(139, 44, 217, 0.35) !important;
+  border-radius: 10px !important;
+  padding: 10px 12px !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+.right-panel textarea:focus {
+  outline: none !important;
+  border-color: #c084fc !important;
+  box-shadow: 0 0 18px rgba(139, 44, 217, 0.35) !important;
+}
+
+.hdr-discord-btn {
+  background: rgba(107, 16, 178, 0.25) !important;
+  border: 1px solid rgba(192, 132, 252, 0.38) !important;
+  color: #e7eaf0 !important;
+  border-radius: 6px !important;
+  padding: 5px 9px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  transition: background 0.2s, border-color 0.2s !important;
+}
+.hdr-discord-btn:hover { background: #6b10b2 !important; border-color: #c98aff !important; }
+</style>
+
 </head>
 <body>
 
@@ -2370,6 +2417,69 @@ body.view-locked #viewLockBanner { display: inline-flex !important; animation: n
 
 
 
+
+
+<script>
+(function() {
+  document.addEventListener('keydown', function(e) {
+    const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+
+    const items = Array.from(document.querySelectorAll('.roles-list .role-item'));
+    if (items.length < 2) return;
+    const cur = items.findIndex(el => el.classList.contains('active'));
+    if (cur === -1) return;
+
+    e.preventDefault();
+    const next = e.key === 'ArrowDown' ? (cur + 1) % items.length : (cur - 1 + items.length) % items.length;
+    items[next].click();
+    items[next].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+
+  function getEmoji(name) {
+    const t = name.toLowerCase();
+    if (/^[🔴🟣🟢🔵🟡]/.test(name.trim())) return '';
+    if (/коллер|caller|рл|rl/.test(t)) return '🟡 ';
+    if (/танк|tank|длань|булава|молот|хранитель/.test(t)) return '🔵 ';
+    if (/хил|heal|друид|прист|свящ|озарен|падш/.test(t)) return '🟢 ';
+    if (/сап|sup|локус|аркан|энигм|бард|корн|проклят/.test(t)) return '🟣 ';
+    return '🔴 ';
+  }
+
+  function addDiscordBtn() {
+    if (document.getElementById('discordRosterBtn')) return;
+    const saveBtn = Array.from(document.querySelectorAll('header button')).find(b => b.textContent.includes('Сохранить файл'));
+    if (!saveBtn || !saveBtn.parentElement) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'discordRosterBtn';
+    btn.type = 'button';
+    btn.className = 'hdr-discord-btn';
+    btn.textContent = 'Discord';
+    btn.onclick = function() {
+      const title = (document.querySelector('.build-tab.active')?.textContent || 'Сбор рейда').trim();
+      const lines = ['**' + title + '**', ''];
+      document.querySelectorAll('.roles-list > *').forEach(node => {
+        if (node.classList.contains('party-header') || node.textContent.trim().startsWith('ПАТИ')) {
+          lines.push('**' + node.textContent.trim() + '**');
+        } else if (node.classList.contains('role-item')) {
+          const r = node.querySelector('.role-name')?.textContent?.trim();
+          if (r) lines.push(getEmoji(r) + r + ' — ');
+        }
+      });
+      navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        btn.textContent = 'Скопировано';
+        setTimeout(() => { btn.textContent = 'Discord'; }, 1500);
+      });
+    };
+    saveBtn.parentElement.insertBefore(btn, saveBtn);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addDiscordBtn);
+  else addDiscordBtn();
+})();
+</script>
 
 </body>
 
