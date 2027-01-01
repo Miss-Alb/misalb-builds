@@ -2360,6 +2360,156 @@ body.view-locked #viewLockBanner { display: inline-flex !important; animation: n
 })();
 </script>
 
+
+<style>
+/* Скрытие новогоднего декора при выключенном тумблере ❄️ */
+body.no-winter .garland-wrap,
+body.no-winter .ny-garland,
+body.no-winter .snowflakes,
+body.no-winter .snow-container,
+body.no-winter #snowCanvas,
+body.no-winter .santa-box,
+body.no-winter .ny-santa,
+body.no-winter [class*="garland"],
+body.no-winter [class*="santa"],
+body.no-winter [id*="santa"],
+body.no-winter [id*="snow"] {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Компактные кнопки в шапке */
+.hdr-extra-btn {
+  background: rgba(107, 16, 178, 0.22) !important;
+  border: 1px solid rgba(192, 132, 252, 0.35) !important;
+  color: #e7eaf0 !important;
+  border-radius: 6px !important;
+  padding: 5px 9px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  transition: background 0.2s, border-color 0.2s, transform 0.15s !important;
+}
+.hdr-extra-btn:hover {
+  background: #6b10b2 !important;
+  border-color: #c98aff !important;
+}
+.hdr-extra-btn.off {
+  opacity: 0.45 !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+}
+.hdr-collapsed-item {
+  display: none !important;
+}
+</style>
+<script>
+(function() {
+  // Восстанавливаем состояние зимнего декора при загрузке
+  if (localStorage.getItem('hide_winter_decor') === '1') {
+    document.documentElement.classList.add('no-winter');
+    window.addEventListener('DOMContentLoaded', () => document.body.classList.add('no-winter'));
+  }
+
+  function detectRoleEmoji(rawName) {
+    const txt = rawName.toLowerCase();
+    if (/^[🔴🟣🟢🔵🟡🟠⚪⚫]/.test(rawName.trim())) return '';
+    if (/коллер|caller|рл|rl/.test(txt)) return '🟡 ';
+    if (/танк|tank|длань|булава|молот|хранитель/.test(txt)) return '🔵 ';
+    if (/хил|heal|друид|прист|свящ|озарен|падш/.test(txt)) return '🟢 ';
+    if (/сап|sup|локус|аркан|энигм|бард|корн|проклят/.test(txt)) return '🟣 ';
+    return '🔴 ';
+  }
+
+  function initHeaderTools() {
+    if (document.getElementById('discordRosterBtn')) return;
+
+    const saveBtn = Array.from(document.querySelectorAll('header button')).find(b => b.textContent.includes('Сохранить файл'));
+    const loadBtn = Array.from(document.querySelectorAll('header button')).find(b => b.textContent.includes('Загрузить файл'));
+    if (!saveBtn || !saveBtn.parentElement) return;
+
+    const bar = saveBtn.parentElement;
+
+    // 1. Кнопка копирования росписи для Discord
+    const rosterBtn = document.createElement('button');
+    rosterBtn.id = 'discordRosterBtn';
+    rosterBtn.type = 'button';
+    rosterBtn.className = 'hdr-extra-btn';
+    rosterBtn.title = 'Скопировать готовый список ролей с кружками для Discord';
+    rosterBtn.innerHTML = '📋 Роспись Discord';
+    rosterBtn.onclick = () => {
+      const tabTitle = document.querySelector('.build-tab.active')?.textContent?.trim() || 'Сбор рейда';
+      const roles = Array.from(document.querySelectorAll('.roles-list .role-item .role-name'))
+        .map(el => el.textContent.trim())
+        .filter(Boolean);
+
+      const lines = [`**${tabTitle}**`, ''];
+      roles.forEach(r => {
+        lines.push(`${detectRoleEmoji(r)}${r} — `);
+      });
+
+      navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        const old = rosterBtn.innerHTML;
+        rosterBtn.innerHTML = '✅ Скопировано!';
+        setTimeout(() => { rosterBtn.innerHTML = old; }, 1800);
+      });
+    };
+
+    // 2. Тумблер новогоднего декора ❄️
+    const snowBtn = document.createElement('button');
+    snowBtn.id = 'winterToggleBtn';
+    snowBtn.type = 'button';
+    snowBtn.className = 'hdr-extra-btn' + (localStorage.getItem('hide_winter_decor') === '1' ? ' off' : '');
+    snowBtn.title = 'Включить или скрыть гирлянду, снег и Деда Мороза';
+    snowBtn.innerHTML = '❄️';
+    snowBtn.onclick = () => {
+      const isHidden = document.body.classList.toggle('no-winter');
+      localStorage.setItem('hide_winter_decor', isHidden ? '1' : '0');
+      snowBtn.classList.toggle('off', isHidden);
+    };
+
+    // 3. Стрелочка сворачивания второстепенных кнопок в шапке
+    const foldBtn = document.createElement('button');
+    foldBtn.id = 'hdrFoldBtn';
+    foldBtn.type = 'button';
+    foldBtn.className = 'hdr-extra-btn';
+    foldBtn.title = 'Свернуть / развернуть дополнительные кнопки';
+
+    const toggleTargets = [saveBtn, loadBtn, snowBtn].filter(Boolean);
+
+    function applyFoldState(collapsed) {
+      toggleTargets.forEach(el => el.classList.toggle('hdr-collapsed-item', collapsed));
+      foldBtn.innerHTML = collapsed ? '◀' : '▶';
+    }
+
+    let isFolded = localStorage.getItem('hdr_tools_folded') === '1';
+    applyFoldState(isFolded);
+
+    foldBtn.onclick = () => {
+      isFolded = !isFolded;
+      localStorage.setItem('hdr_tools_folded', isFolded ? '1' : '0');
+      applyFoldState(isFolded);
+    };
+
+    // Вставляем: сначала кнопку Discord перед "Сохранить файл", а ❄️ и стрелочку сразу после
+    bar.insertBefore(rosterBtn, saveBtn);
+    const afterAnchor = loadBtn ? loadBtn.nextSibling : saveBtn.nextSibling;
+    bar.insertBefore(snowBtn, afterAnchor);
+    bar.insertBefore(foldBtn, snowBtn.nextSibling);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initHeaderTools);
+  } else {
+    initHeaderTools();
+  }
+})();
+</script>
+
 </body>
 
 </html>
