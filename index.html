@@ -2192,10 +2192,21 @@ button.primary:hover, #finalShortShareBtn:hover, .cat-save-btn:hover, .cat-tab-b
     });
   }
 
-  window.addEventListener('DOMContentLoaded', () => {
+  function bindInstantTint() {
     autoTintRoles();
-    setInterval(autoTintRoles, 600);
-  });
+    const list = document.querySelector('.roles-list');
+    if (list && !list.dataset.tintObserved) {
+      list.dataset.tintObserved = '1';
+      new MutationObserver(() => autoTintRoles()).observe(list, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+  }
+  window.addEventListener('DOMContentLoaded', bindInstantTint);
+  document.addEventListener('input', autoTintRoles, true);
+  setInterval(bindInstantTint, 500);
 })();
 </script>
 
