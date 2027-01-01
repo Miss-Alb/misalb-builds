@@ -479,6 +479,46 @@ body.hide-top .sidebar {
 }
 </style>
 
+
+<style>
+/* Нормализуем плюсик во всех пустых ячейках (кукла, скиллы, свапы) для плавного вращения */
+.slot-box:not(:has(img))::before,
+.skill-choice-icon:not(:has(img))::before,
+.swap-box:not(:has(img))::before {
+  content: "+";
+  display: inline-block !important;
+  color: #5b4b75;
+  line-height: 1;
+  transform: rotate(0deg) scale(1);
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s ease !important;
+  pointer-events: none;
+}
+
+.slot-box:not(:has(img))::before { font-size: 20px; }
+.skill-choice-icon:not(:has(img))::before { font-size: 16px; }
+
+/* Приводим пустые слоты свапов к тому же виду, чтобы вращался сам "+" */
+.swap-box:not(:has(img)) {
+  font-size: 0 !important;
+  color: transparent !important;
+  position: relative !important;
+}
+.swap-box:not(:has(img)) * {
+  display: none !important;
+}
+.swap-box:not(:has(img))::before {
+  font-size: 18px;
+}
+
+/* Поворот на 180 градусов при наведении на ячейку и возврат при уводе курсора */
+.slot-box:not(:has(img)):hover::before,
+.skill-choice-icon:not(:has(img)):hover::before,
+.swap-box:not(:has(img)):hover::before {
+  color: #c98aff !important;
+  transform: rotate(180deg) scale(1.18) !important;
+}
+</style>
+
 </head>
 <body>
 
