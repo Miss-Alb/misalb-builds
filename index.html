@@ -2517,12 +2517,18 @@ body.view-locked #viewLockBanner { display: inline-flex !important; animation: n
   function loadCorsImg(src) {
     return new Promise((resolve) => {
       if (!src) return resolve(null);
-      const proxyUrl = 'https://weserv.nl' + encodeURIComponent(src.replace(/^https?:\/\//, ''));
+      const clean = src.replace(/^https?:\/\//, '');
+      const u1 = 'https://weserv.nl' + encodeURIComponent(clean);
+      const u2 = 'https://corsproxy.io?' + encodeURIComponent(src);
       const im = new Image();
       im.crossOrigin = 'anonymous';
       im.onload = () => resolve(im);
-      im.onerror = () => resolve(null);
-      im.src = proxyUrl;
+      im.onerror = () => {
+        if (im.dataset.tried2) return resolve(null);
+        im.dataset.tried2 = '1';
+        im.src = u2;
+      };
+      im.src = u1;
     });
   }
 
