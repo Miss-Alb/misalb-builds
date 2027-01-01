@@ -2544,22 +2544,30 @@ body.view-locked #viewLockBanner { display: inline-flex !important; animation: n
 
 <script>
 (function() {
-  function loadCorsImg(src) {
-    return new Promise((resolve) => {
-      if (!src) return resolve(null);
-      const clean = src.replace(/^https?:\/\//, '');
-      const u1 = 'https://weserv.nl' + encodeURIComponent(clean);
-      const u2 = 'https://corsproxy.io?' + encodeURIComponent(src);
-      const im = new Image();
-      im.crossOrigin = 'anonymous';
-      im.onload = () => resolve(im);
-      im.onerror = () => {
-        if (im.dataset.tried2) return resolve(null);
-        im.dataset.tried2 = '1';
-        im.src = u2;
-      };
-      im.src = u1;
-    });
+  async function loadCorsImg(src) {
+    if (!src) return null;
+    const clean = src.replace(/^https?:\/\//, '');
+    const urls = [
+      'https://wsrv.nl' + '?url=' + encodeURIComponent(clean),
+      'https://allorigins.win' + '?url=' + encodeURIComponent(src),
+      src
+    ];
+    for (const u of urls) {
+      try {
+        const resp = await fetch(u);
+        if (!resp.ok) continue;
+        const blob = await resp.blob();
+        const objUrl = URL.createObjectURL(blob);
+        const im = await new Promise((res, rej) => {
+          const img = new Image();
+          img.onload = () => res(img);
+          img.onerror = rej;
+          img.src = objUrl;
+        });
+        return im;
+      } catch (e) {}
+    }
+    return null;
   }
 
   async function snapBuild(btn) {
