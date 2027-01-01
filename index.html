@@ -2243,6 +2243,53 @@ body.view-locked #viewLockBanner { display: inline-flex !important; animation: n
 })();
 </script>
 
+
+<style>
+  body.view-locked .slot-box,
+  body.view-locked .skill-choice-icon,
+  body.view-locked .skill-gear-thumb,
+  body.view-locked .swap-box,
+  body.view-locked .role-btns,
+  body.view-locked .tab-rename,
+  body.view-locked .quick-panel,
+  body.view-locked .sidebar-head button,
+  body.view-locked .build-tab-tools,
+  body.view-locked #catSave { pointer-events: none !important; }
+  body.view-locked .slot-clear { display: none !important; }
+  body.view-locked input:not(#catQ),
+  body.view-locked textarea,
+  body.view-locked select:not(.tsel):not(.psel) { pointer-events: none !important; opacity: 0.9; }
+</style>
+<script>
+(function() {
+  if (!location.hash.startsWith('#p=')) return;
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.body.classList.add('view-locked');
+
+    document.querySelectorAll('.build-tabs .build-tab').forEach(b => {
+      if (b.textContent.trim() === '+' || b.textContent.includes('Добавить')) b.style.display = 'none';
+    });
+
+    const header = document.querySelector('header .brand') || document.querySelector('header');
+    if (header && !document.getElementById('finalLockBox')) {
+      const box = document.createElement('div');
+      box.id = 'finalLockBox';
+      box.style.cssText = 'display:inline-flex;align-items:center;gap:6px;background:#231236;border:1px solid #6b10b2;color:#e3b8ff;padding:4px 9px;border-radius:4px;font-size:11px;font-weight:700;margin-left:10px;z-index:999;pointer-events:auto!important;';
+      box.innerHTML = '🔒 Режим просмотра <button id="finalUnlockBtn" type="button" style="background:#6b10b2;color:#fff;border:0;padding:3px 7px;font-size:10px;border-radius:3px;cursor:pointer;pointer-events:auto!important;">✏️ Разблокировать</button>';
+      header.appendChild(box);
+
+      document.getElementById('finalUnlockBtn').onclick = () => {
+        document.body.classList.remove('view-locked');
+        sessionStorage.removeItem('is_shared_view');
+        box.remove();
+        document.querySelectorAll('.build-tabs .build-tab').forEach(b => b.style.display = '');
+      };
+    }
+  });
+})();
+</script>
+
 </body>
 
 </html>
