@@ -2176,16 +2176,22 @@ button.primary:hover, #finalShortShareBtn:hover, .cat-save-btn:hover, .cat-tab-b
 .roles-list .role-item.tint-caller  { border-left-color: #f5b82e !important; }
 .roles-list .role-item.tint-tank    { border-left-color: #38bdf8 !important; }
 .roles-list .role-item.tint-healer  { border-left-color: #34d399 !important; }
-.roles-list .role-item.tint-support { border-left-color: #c084fc !important; }
+.roles-list .role-item.tint-support { border-left-color: #d8b4fe !important; }
 .roles-list .role-item.tint-dps     { border-left-color: #f87171 !important; }
 </style>
 <script>
 (function() {
   function applyStaticClasses() {
     document.querySelectorAll('.roles-list .role-item').forEach(el => {
-      const txt = (el.querySelector('.role-name')?.textContent || '').toLowerCase();
+      const raw = el.querySelector('.role-name')?.textContent || '';
+      const txt = raw.toLowerCase();
       let cls = 'tint-default';
-      if (/коллер|caller|рл|rl/.test(txt)) cls = 'tint-caller';
+
+      if (raw.includes('🔴')) cls = 'tint-dps';
+      else if (raw.includes('🟣')) cls = 'tint-support';
+      else if (raw.includes('🟢')) cls = 'tint-healer';
+      else if (raw.includes('🔵')) cls = 'tint-tank';
+      else if (/коллер|caller|рл|rl/.test(txt)) cls = 'tint-caller';
       else if (/танк|tank|длань|булава|молот|хранитель/.test(txt)) cls = 'tint-tank';
       else if (/хил|heal|друид|прист|свящ|озарен|падш/.test(txt)) cls = 'tint-healer';
       else if (/сап|sup|локус|аркан|энигм|бард|корн|проклят/.test(txt)) cls = 'tint-support';
