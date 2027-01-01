@@ -2150,8 +2150,7 @@ button.primary:hover, #finalShortShareBtn:hover, .cat-save-btn:hover, .cat-tab-b
 
 /* 4. Плавный выезд карточек ролей слева и вкладок */
 .roles-list .role-item {
-  border-left: 3px solid #3a2d52 !important;
-  transition: transform 0.18s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
+  border-left-width: 3px !important; border-left-style: solid !important; transition: transform 0.18s ease, box-shadow 0.2s ease !important;
 }
 .roles-list .role-item:hover {
   transform: translateX(3px);
@@ -2178,35 +2177,44 @@ button.primary:hover, #finalShortShareBtn:hover, .cat-save-btn:hover, .cat-tab-b
 <script>
 (function() {
   // Автоматическая цветовая полоска у роли по ключевым словам в её названии (без лишних кнопок)
-  function autoTintRoles() {
+  
+})();
+</script>
+
+
+<style>
+.roles-list .role-item.tint-default { border-left-color: #6b10b2 !important; }
+.roles-list .role-item.tint-caller  { border-left-color: #f5b82e !important; }
+.roles-list .role-item.tint-tank    { border-left-color: #38bdf8 !important; }
+.roles-list .role-item.tint-healer  { border-left-color: #34d399 !important; }
+.roles-list .role-item.tint-support { border-left-color: #c084fc !important; }
+.roles-list .role-item.tint-dps     { border-left-color: #f87171 !important; }
+</style>
+<script>
+(function() {
+  function applyStaticClasses() {
     document.querySelectorAll('.roles-list .role-item').forEach(el => {
       const txt = (el.querySelector('.role-name')?.textContent || '').toLowerCase();
-      let col = '#6b10b2'; // по умолчанию фиолетовый
-      if (/коллер|caller|рл|rl/.test(txt)) col = '#f5b82e'; // золотой
-      else if (/танк|tank|длань|булава|молот|хранитель/.test(txt)) col = '#38bdf8'; // синий
-      else if (/хил|heal|друид|прист|свящ|озарен|падш/.test(txt)) col = '#34d399'; // зелёный
-      else if (/сап|sup|локус|аркан|энигм|бард|корн|проклят/.test(txt)) col = '#c084fc'; // неон-фиолетовый
-      else if (/дд|dps|светоч|луна|меч|топор|арбалет|лук|огонь|лед|лёд/.test(txt)) col = '#f87171'; // красный
+      let cls = 'tint-default';
+      if (/коллер|caller|рл|rl/.test(txt)) cls = 'tint-caller';
+      else if (/танк|tank|длань|булава|молот|хранитель/.test(txt)) cls = 'tint-tank';
+      else if (/хил|heal|друид|прист|свящ|озарен|падш/.test(txt)) cls = 'tint-healer';
+      else if (/сап|sup|локус|аркан|энигм|бард|корн|проклят/.test(txt)) cls = 'tint-support';
+      else if (/дд|dps|светоч|луна|меч|топор|арбалет|лук|огонь|лед|лёд/.test(txt)) cls = 'tint-dps';
 
-      el.style.setProperty('border-left-color', col, 'important');
+      if (!el.classList.contains(cls)) {
+        el.classList.remove('tint-default', 'tint-caller', 'tint-tank', 'tint-healer', 'tint-support', 'tint-dps');
+        el.classList.add(cls);
+      }
     });
   }
 
-  function bindInstantTint() {
-    autoTintRoles();
-    const list = document.querySelector('.roles-list');
-    if (list && !list.dataset.tintObserved) {
-      list.dataset.tintObserved = '1';
-      new MutationObserver(() => autoTintRoles()).observe(list, {
-        childList: true,
-        subtree: true,
-        characterData: true
-      });
-    }
-  }
-  window.addEventListener('DOMContentLoaded', bindInstantTint);
-  document.addEventListener('input', autoTintRoles, true);
-  setInterval(bindInstantTint, 500);
+  // Перехватываем изменение DOM до отрисовки кадра браузером
+  const obs = new MutationObserver(applyStaticClasses);
+  window.addEventListener('DOMContentLoaded', () => {
+    applyStaticClasses();
+    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
 })();
 </script>
 
