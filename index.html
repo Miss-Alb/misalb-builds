@@ -2612,14 +2612,18 @@ body.view-locked #viewLockBanner { display: inline-flex !important; animation: n
 
       ctx.fillStyle = '#9d8bb8';
       ctx.font = 'bold 11px Tahoma, Arial, sans-serif';
-      ctx.fillText('СКИЛЛЫ', 274, 60);
+      ctx.fillText('СКИЛЛЫ', 274, 52);
 
-      for (let idx = 0; idx < Math.min(skills.length, 10); idx++) {
-        const sx = 274 + (idx % 3) * 52;
-        const sy = 74 + Math.floor(idx / 3) * 52;
-        const corsIm = await loadCorsImg(skills[idx]?.src);
-        if (corsIm) {
-          ctx.drawImage(corsIm, sx, sy, 44, 44);
+      const rows = Array.from(document.querySelectorAll('#spellsGrid .skill-gear-row'));
+      for (let r = 0; r < rows.length; r++) {
+        const rowImgs = Array.from(rows[r].querySelectorAll('.skill-choice-icon img'));
+        for (let cIdx = 0; cIdx < rowImgs.length; cIdx++) {
+          const sx = 274 + cIdx * 42;
+          const sy = 64 + r * 54;
+          const corsIm = await loadCorsImg(rowImgs[cIdx]?.src);
+          if (corsIm) {
+            ctx.drawImage(corsIm, sx, sy, 36, 36);
+          }
         }
       }
 
