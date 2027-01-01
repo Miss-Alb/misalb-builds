@@ -2091,6 +2091,190 @@ setInterval(() => {
 })();
 </script>
 
+
+<style>
+.role-cat-header {
+  font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+  padding: 6px 4px 3px 4px; margin-top: 4px; display: flex; align-items: center; gap: 5px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.roles-list .role-item {
+  position: relative; border-left-width: 3px !important; transition: background 0.15s, border-color 0.15s;
+}
+.role-tag-pill {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 3px;
+  text-transform: uppercase; cursor: pointer; user-select: none; margin-right: 5px;
+}
+body.view-locked .role-tag-pill, body.view-locked .role-mult-btn { pointer-events: none !important; }
+.role-mult-btn {
+  background: rgba(255,255,255,0.07) !important; border: 1px solid rgba(255,255,255,0.14) !important;
+  color: #e7eaf0 !important; font-size: 10px !important; font-weight: 800 !important;
+  padding: 1px 5px !important; border-radius: 4px !important; margin-right: 4px; cursor: pointer;
+}
+.role-mult-btn:hover { background: #6b10b2 !important; border-color: #c98aff !important; }
+</style>
+<script>
+(function() {
+  const CATS = [
+    { key: 'caller',  label: 'Коллер',    icon: '👑', color: '#f5b82e', bg: 'rgba(245, 184, 46, 0.10)' },
+    { key: 'tank',    label: 'Танк',      icon: '🛡️', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.10)' },
+    { key: 'offtank', label: 'Доп. танк', icon: '🔷', color: '#2dd4bf', bg: 'rgba(45, 212, 191, 0.10)' },
+    { key: 'support', label: 'Саппорт',   icon: '✨', color: '#c084fc', bg: 'rgba(192, 132, 252, 0.10)' },
+    { key: 'healer',  label: 'Хил',       icon: '💚', color: '#34d399', bg: 'rgba(52, 211, 153, 0.10)' },
+    { key: 'dps',     label: 'ДД',        icon: '⚔️', color: '#f87171', bg: 'rgba(248, 113, 113, 0.10)' }
+  ];
+
+  // Храним метаданные в скрытом суффиксе названия роли или в localStorage, чтобы #p=... передавал их друзьям
+  function parseMeta(rawName) {
+    const m = (rawName || '').match(/^\[(caller|tank|offtank|support|healer|dps)(?::(\d+))?\]\s*(.*)$/);
+    if (m) {
+      return { catKey: m[1], mult: parseInt(m[2] || '1', 10), cleanName: m[3] };
+    }
+    return { catKey: 'dps', mult: 1, cleanName: rawName || 'Роль' };
+  }
+
+  function updateRoleRawName(roleIdx, newCatKey, newMult, cleanName) {
+    const sb = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Сохранить файл'));
+    const lb = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('Загрузить файл'));
+    if (!sb || !lb) return;
+
+    const prevCreate = URL.createObjectURL;
+    const prevClick = HTMLInputElement.prototype.click;
+
+    URL.createObjectURL = function(blob) {
+      URL.createObjectURL = prevCreate;
+      if (blob instanceof Blob) {
+        blob.text().then(txt => {
+          try {
+            const d = JSON.parse(txt);
+            const ts = Array.isArray(d.tabs) ? d.tabs : Array.isArray(d.builds) ? d.builds : Array.isArray(d) ? d : (d.roles ? [d] : []);
+            const activeName = document.querySelector('.build-tab.active')?.textContent?.trim();
+            const t = ts.find(x => (x.name || x.title) === activeName) || ts.find(x => x.id === (d.activeTabId || d.currentTabId)) || ts[0];
+            if (!t || !Array.isArray(t.roles) || !t.roles[roleIdx]) return;
+
+            const prefix = newMult > 1 ? `[${newCatKey}:${newMult}] ` : `[${newCatKey}] `;
+            t.roles[roleIdx].name = prefix + cleanName;
+
+            // Сортируем роли по порядку категорий (Коллер -> Танк -> Доп. танк -> Саппорт -> Хил -> ДД)
+            const order = { caller: 0, tank: 1, offtank: 2, support: 3, healer: 4, dps: 5 };
+            t.roles.sort((a, b) => {
+              const ca = parseMeta(a.name).catKey;
+              const cb = parseMeta(b.name).catKey;
+              return (order[ca] ?? 9) - (order[cb] ?? 9);
+            });
+
+            const file = new File([JSON.stringify(d)], 'comp.json', { type: 'application/json' });
+            HTMLInputElement.prototype.click = function() {
+              HTMLInputElement.prototype.click = prevClick;
+              if (this.type === 'file') {
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                this.files = dt.files;
+                this.dispatchEvent(new Event('change', { bubbles: true }));
+                return;
+              }
+              return prevClick.apply(this, arguments);
+            };
+            lb.click();
+          } catch (e) {}
+        });
+      }
+      return 'javascript:void(0)';
+    };
+    sb.click();
+  }
+
+  function enhanceRolesList() {
+    const list = document.querySelector('.roles-list');
+    if (!list) return;
+
+    // Убираем старые заголовки перед перерисовкой
+    list.querySelectorAll('.role-cat-header').forEach(h => h.remove());
+
+    const items = Array.from(list.querySelectorAll('.role-item'));
+    let lastCat = null;
+
+    items.forEach((el, idx) => {
+      const nameEl = el.querySelector('.role-name');
+      if (!nameEl) return;
+
+      if (!el.dataset.rawTitle) el.dataset.rawTitle = nameEl.textContent.trim();
+      const currentText = nameEl.textContent.trim();
+      if (currentText.startsWith('[')) el.dataset.rawTitle = currentText;
+
+      const meta = parseMeta(el.dataset.rawTitle);
+      const cat = CATS.find(c => c.key === meta.catKey) || CATS[5];
+
+      // Вставляем заголовок категории, если началась новая группа
+      if (cat.key !== lastCat) {
+        lastCat = cat.key;
+        const hdr = document.createElement('div');
+        hdr.className = 'role-cat-header';
+        hdr.style.color = cat.color;
+        hdr.innerHTML = `<span>${cat.icon}</span><span>${cat.label}</span>`;
+        list.insertBefore(hdr, el);
+      }
+
+      // Красим рамку и фон карточки в цвет роли
+      el.style.borderLeftColor = cat.color;
+      el.style.background = el.classList.contains('active')
+        ? `linear-gradient(90deg, ${cat.bg.replace('0.10', '0.24')} 0%, rgba(25,20,36,0.95) 100%)`
+        : cat.bg;
+
+      // Отображаем чистое имя без служебного тега [...]
+      nameEl.textContent = meta.cleanName;
+
+      // Бейдж выбора категории (клик переключает по кругу: Коллер -> Танк -> Доп. танк -> Саппорт -> Хил -> ДД)
+      let pill = el.querySelector('.role-tag-pill');
+      if (!pill) {
+        pill = document.createElement('span');
+        pill.className = 'role-tag-pill';
+        pill.title = 'Нажмите, чтобы сменить категорию роли (Коллер / Танк / Саппорт / Хил / ДД)';
+        nameEl.parentNode.insertBefore(pill, nameEl);
+      }
+      pill.style.background = cat.color;
+      pill.style.color = '#0b0910';
+      pill.textContent = cat.label;
+      pill.onclick = (e) => {
+        e.stopPropagation();
+        if (document.body.classList.contains('view-locked')) return;
+        const nextIdx = (CATS.findIndex(c => c.key === cat.key) + 1) % CATS.length;
+        updateRoleRawName(idx, CATS[nextIdx].key, meta.mult, meta.cleanName);
+      };
+
+      // Кнопка множителя ×1 / ×2 / ×3 справа на карточке
+      let multBtn = el.querySelector('.role-mult-btn');
+      if (!multBtn) {
+        multBtn = document.createElement('button');
+        multBtn.className = 'role-mult-btn';
+        multBtn.title = 'Количество игроков на этой роли (×1, ×2, ×3...)';
+        const btnsBox = el.querySelector('.role-btns');
+        if (btnsBox) btnsBox.insertBefore(multBtn, btnsBox.firstChild);
+        else el.appendChild(multBtn);
+      }
+      multBtn.textContent = '×' + meta.mult;
+      multBtn.style.opacity = meta.mult > 1 ? '1' : '0.45';
+      multBtn.onclick = (e) => {
+        e.stopPropagation();
+        if (document.body.classList.contains('view-locked')) return;
+        const nextMult = meta.mult >= 5 ? 1 : meta.mult + 1;
+        updateRoleRawName(idx, cat.key, nextMult, meta.cleanName);
+      };
+    });
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    enhanceRolesList();
+    let timer = null;
+    new MutationObserver(() => {
+      clearTimeout(timer);
+      timer = setTimeout(enhanceRolesList, 120);
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+})();
+</script>
+
 </body>
 
 </html>
