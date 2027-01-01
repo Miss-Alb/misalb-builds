@@ -405,6 +405,48 @@ body.hide-top .sidebar {
 }
 </style>
 
+
+<style>
+/* 1. Убираем серые значки-заглушки из квадратных рамок слева, пока вещь не надета */
+.skill-gear-thumb {
+  border-radius: 8px !important;
+}
+.skill-gear-thumb:not(:has(img)) {
+  font-size: 0 !important;
+  color: transparent !important;
+}
+.skill-gear-thumb:not(:has(img)) * {
+  display: none !important;
+}
+
+/* 2. Добавляем плюсики "+" в пустые круглые слоты выбора скиллов */
+.skill-choice-icon {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.skill-choice-icon:not(:has(img)) {
+  font-size: 0 !important;
+  color: transparent !important;
+}
+.skill-choice-icon:not(:has(img)) * {
+  display: none !important;
+}
+.skill-choice-icon:not(:has(img))::before {
+  content: "+";
+  font-size: 16px;
+  font-weight: 400;
+  color: #5b4b75;
+  line-height: 1;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+.skill-choice-icon:not(:has(img)):hover::before {
+  color: #c98aff;
+  transform: scale(1.15);
+}
+</style>
+
 </head>
 <body>
 
