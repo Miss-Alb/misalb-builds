@@ -836,10 +836,21 @@ function skillFallbackIconUrls(skill) {
   ];
 }
 function skillFallbackIconUrl(skill) { return skillFallbackIconUrls(skill)[0] || ''; }
+const WORKING_SKILL_ICON_CACHE = new Map();
 function setSkillImageWithFallback(img, skill, fallbackNode) {
+  const cacheKey = String(skill && (skill.id || skill.spellId || skill.icon) || '');
   const urls = [skillIconUrl(skill), ...skillFallbackIconUrls(skill)].filter(Boolean);
   if (!urls.length) { img.remove(); if (fallbackNode) fallbackNode.textContent = '✧'; return; }
+
+  if (cacheKey && WORKING_SKILL_ICON_CACHE.has(cacheKey)) {
+    img.src = WORKING_SKILL_ICON_CACHE.get(cacheKey);
+    return;
+  }
+
   let attempt = 0;
+  img.onload = () => {
+    if (cacheKey) WORKING_SKILL_ICON_CACHE.set(cacheKey, img.src);
+  };
   img.onerror = () => {
     attempt += 1;
     if (attempt < urls.length) { img.src = urls[attempt]; return; }
