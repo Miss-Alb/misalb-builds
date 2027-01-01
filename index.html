@@ -1593,33 +1593,26 @@ loadApiCatalog();
   }
 
   window.addEventListener('DOMContentLoaded', () => {
-    // 1. Автозагрузка albion-db.json с хостинга
-    if (location.protocol.startsWith('http') && !sessionStorage.getItem('db_auto_loaded')) {
-      fetch('./albion-db.json')
-        .then(r => r.ok ? r.json() : null)
-        .then(async (data) => {
-          if (!data || !indexedDB.databases) return;
-          const dbs = await indexedDB.databases();
-          for (const info of dbs) {
-            if (!info.name) continue;
-            const req = indexedDB.open(info.name);
-            req.onsuccess = () => {
-              const db = req.result;
-              const stores = Array.from(db.objectStoreNames);
-              if (!stores.length) return;
-              const tx = db.transaction(stores[0], 'readwrite');
-              const store = tx.objectStore(stores[0]);
-              const keysReq = store.getAllKeys();
-              keysReq.onsuccess = () => {
-                store.put(data, keysReq.result[0] || 'albion-db');
-                tx.oncomplete = () => {
-                  sessionStorage.setItem('db_auto_loaded', '1');
-                  location.reload();
-                };
-              };
-            };
-          }
-        }).catch(() => {});
+    // 1. Автозагрузка albion-db.json с хостинга для всех новых пользователей
+    if (location.protocol.startsWith('http')) {
+      (async () => {
+        try {
+          if (typeof API_READY !== 'undefined' && API_READY) return;
+          const cached = await readGameDumpCache();
+          if (cached) return;
+          const resp = await fetch('./albion-db.json');
+          if (!resp.ok) return;
+          const data = await resp.json();
+          buildGameData(data);
+          await writeGameDumpCache(data);
+          API_LOAD_ERROR = '';
+          API_LOAD_PROMISE = Promise.resolve(true);
+          renderAll();
+          updateDatabaseStatus();
+        } catch (e) {
+          console.error('Ошибка автозагрузки albion-db.json:', e);
+        }
+      })();
     }
 
     // 2. Генерация короткой ссылки (#p=XXXXXXX) для Discord
