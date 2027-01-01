@@ -588,6 +588,14 @@ body.hide-top .sidebar {
 .snap-build-btn:hover { background: #6b10b2 !important; color: #fff !important; }
 </style>
 
+
+<style>
+.sidebar-setup .setup-label,
+#compTitle {
+  display: none !important;
+}
+</style>
+
 </head>
 <body>
 
@@ -2506,58 +2514,77 @@ body.view-locked #viewLockBanner { display: inline-flex !important; animation: n
 
 <script>
 (function() {
+  function loadCorsImg(src) {
+    return new Promise((resolve) => {
+      if (!src) return resolve(null);
+      const im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.onload = () => resolve(im);
+      im.onerror = () => resolve(null);
+      im.src = src;
+    });
+  }
+
   async function snapBuild(btn) {
     const old = btn.textContent;
     btn.textContent = '...';
     try {
-      const title = document.querySelector('.center-stage input')?.value?.trim() || 'Билд';
-      const slots = Array.from(document.querySelectorAll('.doll-grid .slot-box'));
-      const skills = Array.from(document.querySelectorAll('.right-panel .skill-choice-icon img'));
+      const title = document.getElementById('roleNameInput')?.value?.trim() || 'Билд';
+      const slots = Array.from(document.querySelectorAll('#dollGrid .slot-box'));
+      const skills = Array.from(document.querySelectorAll('#spellsGrid .skill-choice-icon img'));
 
       const c = document.createElement('canvas');
-      c.width = 450; c.height = 360;
+      c.width = 450; c.height = 365;
       const ctx = c.getContext('2d');
 
       ctx.fillStyle = '#110c1c';
-      ctx.fillRect(0, 0, 450, 360);
+      ctx.fillRect(0, 0, 450, 365);
       ctx.strokeStyle = '#6b10b2';
       ctx.lineWidth = 2;
-      ctx.strokeRect(1, 1, 448, 358);
+      ctx.strokeRect(1, 1, 448, 363);
 
       ctx.fillStyle = '#e3b8ff';
       ctx.font = 'bold 16px Tahoma, Arial, sans-serif';
-      ctx.fillText(title, 18, 30);
+      ctx.fillText(title, 20, 30);
 
-      const pos = [,,[176,48],,[98,126],[176,126],,[98,204],[176,204],[98,282]];
-      slots.slice(0, 10).forEach((s, i) => {
-        const [x, y] = pos[i];
+      for (let i = 0; i < 10; i++) {
+        const col = i < 9 ? (i % 3) : 1;
+        const row = i < 9 ? Math.floor(i / 3) : 3;
+        const x = 20 + col * 78;
+        const y = 48 + row * 78;
+
         ctx.fillStyle = '#1b142b';
         ctx.fillRect(x, y, 68, 68);
         ctx.strokeStyle = '#4c2875';
         ctx.strokeRect(x, y, 68, 68);
-        const img = s.querySelector('img');
-        if (img && img.complete && img.naturalWidth > 0) {
-          try { ctx.drawImage(img, x + 3, y + 3, 62, 62); } catch (e) {}
+
+        const rawSrc = slots[i]?.querySelector('img')?.src;
+        const corsIm = await loadCorsImg(rawSrc);
+        if (corsIm) {
+          ctx.drawImage(corsIm, x + 3, y + 3, 62, 62);
         }
-      });
+      }
 
       ctx.fillStyle = '#9d8bb8';
       ctx.font = 'bold 11px Tahoma, Arial, sans-serif';
       ctx.fillText('СКИЛЛЫ', 274, 60);
-      skills.slice(0, 10).forEach((img, idx) => {
+
+      for (let idx = 0; idx < Math.min(skills.length, 10); idx++) {
         const sx = 274 + (idx % 3) * 52;
         const sy = 74 + Math.floor(idx / 3) * 52;
-        if (img.complete && img.naturalWidth > 0) {
-          try { ctx.drawImage(img, sx, sy, 44, 44); } catch (e) {}
+        const corsIm = await loadCorsImg(skills[idx]?.src);
+        if (corsIm) {
+          ctx.drawImage(corsIm, sx, sy, 44, 44);
         }
-      });
+      }
 
-      c.toBlob(async (blob) => {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        btn.textContent = 'Скопировано';
-        setTimeout(() => { btn.textContent = old; }, 1600);
-      }, 'image/png');
+      const blob = await new Promise(res => c.toBlob(res, 'image/png'));
+      if (!blob) throw new Error('no blob');
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      btn.textContent = 'Скопировано';
+      setTimeout(() => { btn.textContent = old; }, 1600);
     } catch (e) {
+      console.error(e);
       btn.textContent = 'Ошибка';
       setTimeout(() => { btn.textContent = old; }, 1600);
     }
